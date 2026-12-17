@@ -1,9 +1,7 @@
 """
 Combined India job scraper  ->  Genpact + EY + Deloitte + Zensar + Sonata
 ===========================================================================
-Same style as your Capgemini / PwC / Hexaware / TechM / Birlasoft script:
-one standalone file, one common set of columns, one merged output.
-No other company .py file is needed.
+One standalone file, one common set of columns, one merged output.
 
 Output files (created next to this script):
     merge_job.csv           <- all companies in one CSV
@@ -17,31 +15,29 @@ Setup (run once):
     pip install playwright beautifulsoup4 pandas requests python-dateutil
     playwright install chromium
 
-Run (it asks you 3 questions: company, job role, how many days):
-    python job_scraper_2.py
-        Company (Genpact / EY / Deloitte / Zensar / Sonata / all): genpact
-        Job role / keyword: data engineer
-        How many days back? (7 = last 7 days, Enter = all jobs): 7
+Job role and days come from config.py (JOB_ROLE, DAYS, INDIA_ONLY).
 
-Or skip the questions:
-    python job_scraper_2.py -c genpact -k "data engineer" -d 7        # last 7 days
-    python job_scraper_2.py -c ey -k "data engineer" -d 0             # all days, no date limit
-    python job_scraper_2.py -c deloitte -k "python, java"             # several keywords
-    python job_scraper_2.py -c all -k "data analyst" -d 7 --limit 5   # quick test, 5 jobs per site
-Only the company you choose is scraped ("all" runs all five).
+Run (no question is asked):
+    py main.py                      # ALL companies (genpact, ey, deloitte, zensar, sonata)
+    py main.py all                  # ALL companies
+    py main.py ey.py                # only EY
+    py main.py genpact.py           # only Genpact
+    py main.py deloitte.py          # only Deloitte
+    py main.py zensar.py            # only Zensar
+    py main.py sonata               # only Sonata  (".py" is optional)
+    py main.py genpact zensar       # only these two
+    py main.py deloitte.py sonata   # only these two
+
+Optional extras:
+    py main.py ey -k "data engineer" -d 7     # override role / days for one run
+    py main.py --limit 3                      # quick test: 3 new jobs per company
 
 Every matching job is saved to BOTH:
     * CSV  -> merge_job.csv
     * SQL  -> jobs.db (SQLite), table "jobs"
 
 Re-running is safe: jobs already saved are skipped (resume support).
-
-How the file is organised
-    1. CONFIG          - everything you may want to change
-    2. HELPERS         - small shared functions (cleaning, dates, experience, browser)
-    3. Store           - reads / appends / dedupes merge_job.csv
-    4. Scraper classes - one class per website (each one only has to implement run())
-    5. Database + main - runs the chosen scrapers and saves to SQL
+Running one company only touches that company's rows; the others stay as they are.
 """
 
 import argparse
@@ -67,9 +63,13 @@ from playwright.sync_api import sync_playwright
 # your settings (job role, days, India only) are in config.py, next to this file
 from config import DAYS as DEFAULT_DAYS, INDIA_ONLY, JOB_ROLE
 
+# Always work inside the folder where main.py lives, so merge_job.csv and jobs.db
+# are created/read there, no matter which folder you run the command from.
+os.chdir(os.path.dirname(os.path.abspath(__file__)))
+
 # =============================== 1. CONFIG ===============================
-# ---- search / filters (the keyword itself is typed when you run the program) ----
-KEYWORDS = []                    # filled at runtime from your input - do not edit here
+# ---- search / filters (the keyword itself comes from config.py or -k) ----
+KEYWORDS = []                    # filled at runtime - do not edit here
 MATCH_DESCRIPTION = True         # also look for the keyword inside the job description
 KEEP_IF_NO_DATE = True           # keep jobs whose posted date is unknown
 
@@ -374,7 +374,7 @@ class Scraper:
     """Base class. A scraper only has to implement run(done, emit, keyword)."""
     name = ""             # used for the source column and the CSV file name
     key = "job_link"      # column that uniquely identifies a job (for resume / dedupe)
-    days_back = None      # date filter (None = off); set from your answer in run_one()
+    days_back = None      # date filter (None = off); set from config / -d in run_one()
     headless = HEADLESS
     server_search = True  # True = the site can search by keyword itself (run once per keyword)
 
@@ -1825,7 +1825,7 @@ SCRAPERS = {
 def run_one(name, keywords, db, limit=None, days=None):
     """One site: resume -> search each keyword -> save every row to merge_job.csv + SQL."""
     scraper = SCRAPERS[name]()
-    scraper.days_back = days                    # your answer replaces each site's default
+    scraper.days_back = days                    # config / -d replaces each site's default
     store = Store(scraper)
     old = store.prepare()
     db.upsert(old.to_dict("records"))           # make sure SQL has everything the CSV has
@@ -1902,36 +1902,27 @@ def sync_saved_jobs():
         db.close()
 
 
-# Names you may type for each company (spaces/case/dashes are ignored)
+# Names you may type for each company (spaces / case / dashes / ".py" are ignored)
 COMPANY_ALIASES = {
     "genpact": "genpact", "gp": "genpact",
     "ey": "ey", "ernstyoung": "ey", "ernstandyoung": "ey", "yello": "ey",
     "deloitte": "deloitte", "dl": "deloitte",
-    "zensar": "zensar",
+    "zensar": "zensar", "zenser": "zensar",
     "sonata": "sonata", "sonatasoftware": "sonata",
 }
 
 
 def resolve_company(text):
-    """'Genpact' / 'EY' / 'Sonata Software' -> internal name, or None if unknown. 'all' -> 'all'."""
-    key = re.sub(r"[^a-z]", "", (text or "").lower())
+    """'Genpact' / 'ey.py' / 'zenser' -> internal name, or None if unknown. 'all' -> 'all'."""
+    text = re.sub(r"\.py$", "", (text or "").strip(), flags=re.I)   # ey.py -> ey
+    key = re.sub(r"[^a-z]", "", text.lower())
     return "all" if key in ("all", "allcompany", "allcompanies") else COMPANY_ALIASES.get(key)
-
-
-def ask_company():
-    """Keep asking until a valid company name is typed."""
-    options = "Genpact / EY / Deloitte / Zensar / Sonata"
-    while True:
-        text = input(f"Company to scrape ({options}): ")
-        # at this question, all companies run only when you type "all company"
-        name = None if text.strip().lower() == "all" else resolve_company(text)
-        if name:
-            return name
-        print("  Sorry, I do not know that company. Please type one of the options.")
 
 
 def main():
     ap = argparse.ArgumentParser(description="Scrape jobs from company career sites.")
+    ap.add_argument("companies", nargs="*",
+                    help="company names, e.g. ey genpact deloitte.py (none = all companies)")
     ap.add_argument("-c", "--company",
                     help="company name: genpact, ey, deloitte, zensar, sonata or all")
     ap.add_argument("-k", "--keyword",
@@ -1945,18 +1936,27 @@ def main():
     # 0. first bring merge_job.csv and SQL database up to date
     sync_saved_jobs()
 
-    # 1. company
+    # 1. company: no name typed -> ALL companies; names typed -> only those
+    requested = list(args.companies)
     if args.company:
-        company = resolve_company(args.company)
-        if not company:
-            ap.error(f"unknown company '{args.company}'. Choose: genpact, ey, deloitte, "
-                     f"zensar, sonata or all")
-    else:
-        company = ask_company()
-    names = list(SCRAPERS) if company == "all" else [company]
+        requested.append(args.company)
 
-    # 2. job role and days are asked just before each company starts (or taken from -k / -d)
-    # job role and days come from config.py (-k / -d override them for one run)
+    names = []
+    for item in requested:
+        for part in item.split(","):
+            if not part.strip():
+                continue
+            company = resolve_company(part)
+            if not company:
+                ap.error(f"unknown company '{part}'. Choose: genpact, ey, deloitte, "
+                         f"zensar, sonata or all")
+            for n in (SCRAPERS if company == "all" else [company]):
+                if n not in names:
+                    names.append(n)
+    if not names:
+        names = list(SCRAPERS)
+
+    # 2. job role and days come from config.py (-k / -d override them for one run)
     role = args.keyword if args.keyword is not None else JOB_ROLE
     KEYWORDS[:] = [k.strip() for k in role.split(",") if k.strip()]
     days = (args.days if args.days is not None else DEFAULT_DAYS) or None
@@ -1964,7 +1964,7 @@ def main():
     print(f"\nCompany: {', '.join(names)}  |  Job role: {', '.join(KEYWORDS) or 'all jobs'}  |  "
           f"Days: {days or 'all'}")
 
-    # 4. run only the chosen scraper(s); every job goes to CSV and SQL
+    # 3. run only the chosen scraper(s); every job goes to CSV and SQL
     db = Database()
     try:
         total = sum(run_one(name, KEYWORDS, db, args.limit, days)
