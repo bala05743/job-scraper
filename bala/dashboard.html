@@ -1,361 +1,1553 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="dark">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Talent Intelligence - Executive View</title>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Job Market Intelligence</title>
+
+  <!-- Google Fonts: Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS CDN -->
   <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
+            mono: ['JetBrains Mono', 'ui-monospace', 'SFMono-Regular', 'monospace'],
+          },
+          colors: {
+            obsidian: '#090C09',
+            surface: '#111611',
+            surfaceHover: '#171E17',
+            borderLine: '#1F2A1F',
+            indigoAccent: {
+              300: '#BEF264',
+              400: '#A3E635',
+              500: '#84CC16',
+              600: '#65A30D',
+            },
+            emeraldAccent: {
+              300: '#FDE047',
+              400: '#FACC15',
+              500: '#EAB308',
+              600: '#CA8A04',
+            },
+          },
+        },
+      },
+    };
+  </script>
+
+  <!-- Chart.js CDN -->
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+
+  <!-- Lucide Icons CDN -->
   <script src="https://unpkg.com/lucide@latest"></script>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
   <style>
-    html, body { background:#f8fafc; color:#0f172a; overflow-x:hidden; }
-    body { font-family:Inter,system-ui,sans-serif; }
-    .tabular { font-variant-numeric:tabular-nums; }
-    ::-webkit-scrollbar { width:6px; height:6px; }
-    ::-webkit-scrollbar-thumb { background:#cbd5e1; border-radius:999px; }
-    .chart-wrap { height:270px; }
-    .card { background:#fff; border:1px solid #e2e8f0; border-radius:14px; }
-    .drawer { transition:transform .28s cubic-bezier(.16,1,.3,1); }
-    .backdrop { transition:opacity .2s ease; }
+    html, body {
+      background-color: #090C09;
+      color: #ECFCCB;
+      overflow-x: hidden;
+    }
+
+    body {
+      background-image:
+        radial-gradient(ellipse 55% 40% at 0% 0%, rgba(132, 204, 22, 0.12), transparent 65%),
+        radial-gradient(ellipse 45% 35% at 100% 0%, rgba(234, 179, 8, 0.08), transparent 60%),
+        radial-gradient(ellipse 40% 35% at 100% 100%, rgba(20, 184, 166, 0.06), transparent 60%);
+      background-attachment: fixed;
+    }
+
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Clean dark executive card styling */
+    .exec-card {
+      position: relative;
+      background-color: #111611;
+      border: 1px solid #1F2A1F;
+      border-radius: 12px;
+      overflow: hidden;
+    }
+
+    .exec-card-top-indigo {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 2px;
+      background: linear-gradient(90deg, #84CC16, #A3E635, transparent);
+    }
+
+    .exec-card-top-emerald {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 2px;
+      background: linear-gradient(90deg, #EAB308, #FACC15, transparent);
+    }
+
+    /* Custom acid-lime range slider */
+    input[type="range"].exec-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 4px;
+      border-radius: 9999px;
+      background: #1F2A1F;
+      outline: none;
+    }
+
+    input[type="range"].exec-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 14px;
+      height: 14px;
+      border-radius: 9999px;
+      background: #84CC16;
+      border: 2px solid #ECFCCB;
+      box-shadow: 0 0 8px rgba(132, 204, 22, 0.65);
+      cursor: pointer;
+    }
+
+    input[type="range"].exec-slider::-moz-range-thumb {
+      width: 14px;
+      height: 14px;
+      border-radius: 9999px;
+      background: #84CC16;
+      border: 2px solid #ECFCCB;
+      box-shadow: 0 0 8px rgba(132, 204, 22, 0.65);
+      cursor: pointer;
+    }
+
+    /* Crisp dark scrollbars */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: rgba(9, 12, 9, 0.6);
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #2C3A2C;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #84CC16;
+    }
   </style>
 </head>
-<body class="min-h-screen antialiased">
-  <header class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+<body class="font-sans antialiased min-h-screen flex flex-col">
+
+  <!-- Toast Container -->
+  <div id="toast-container" class="fixed bottom-5 right-5 z-[60] flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- Mobile Sidebar Backdrop -->
+  <div id="sidebar-backdrop" onclick="toggleMobileSidebar(false)" class="fixed inset-0 bg-black/60 backdrop-blur-xs z-30 hidden lg:hidden"></div>
+
+  <!-- =========================================================================
+       1. STICKY TOP HEADER BAR
+       ========================================================================= -->
+  <header class="sticky top-0 z-30 bg-[#090C09]/90 backdrop-blur-md border-b border-[#1F2A1F]">
+    <div class="max-w-[1600px] mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+
+      <!-- Left: Minimal Icon + Title -->
       <div class="flex items-center gap-3 min-w-0">
-        <div class="w-9 h-9 rounded-lg bg-indigo-600 flex items-center justify-center text-white">
+        <button onclick="toggleMobileSidebar(true)" class="lg:hidden p-2 rounded-lg border border-[#1F2A1F] bg-[#111611] text-slate-300 hover:border-indigoAccent-500/60 cursor-pointer" aria-label="Open control panel">
+          <i data-lucide="sliders-horizontal" class="w-4 h-4"></i>
+        </button>
+
+        <div class="w-9 h-9 rounded-lg bg-indigoAccent-500/15 border border-indigoAccent-500/35 flex items-center justify-center text-indigoAccent-400 shrink-0">
           <i data-lucide="bar-chart-3" class="w-5 h-5"></i>
         </div>
+
         <div class="min-w-0">
-          <h1 class="text-sm font-semibold tracking-tight">Talent Intelligence</h1>
-          <p class="text-[11px] text-slate-500 mt-1">jobs.db · Executive View</p>
+          <h1 class="text-sm sm:text-base font-semibold text-slate-50 tracking-tight truncate leading-none">
+            Job Market Intelligence
+          </h1>
+          <p class="text-[11px] font-mono text-slate-400 mt-1 leading-none truncate">
+            jobs.db // Executive Dashboard
+          </p>
         </div>
       </div>
-      <nav class="hidden sm:flex p-1 rounded-lg bg-slate-100 border border-slate-200">
-        <button id="overview-tab" class="px-4 py-1.5 text-xs font-medium rounded-md bg-white shadow-sm">Overview</button>
-        <button id="explorer-tab" class="px-4 py-1.5 text-xs font-medium rounded-md text-slate-600">Job Explorer <span id="nav-count" class="ml-1 px-1.5 py-0.5 rounded bg-slate-200 tabular">0</span></button>
-      </nav>
-      <button id="export-btn" class="inline-flex items-center gap-2 px-3 py-2 text-xs font-medium border border-slate-200 rounded-lg hover:bg-slate-50">
-        <i data-lucide="download" class="w-4 h-4 text-slate-500"></i><span class="hidden sm:inline">Export CSV</span>
-      </button>
+
+      <!-- Center: Active Roles Status Pill -->
+      <div class="hidden xl:flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#111611] border border-[#1F2A1F] text-[11px] font-mono text-slate-300 tabular-nums shrink-0">
+        <span class="w-1.5 h-1.5 rounded-full bg-indigoAccent-400 shadow-[0_0_8px_rgba(163,230,53,0.85)]"></span>
+        <span id="header-status-pill">19 Active Roles &bull; 2 Sources (Genpact, Deloitte) &bull; Updated: Dec 2026</span>
+      </div>
+
+      <!-- Right: Global Search + Reset Filters Button -->
+      <div class="flex items-center gap-2.5 shrink-0">
+        <div class="relative hidden sm:block">
+          <i data-lucide="search" class="w-3.5 h-3.5 text-slate-500 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+          <input
+            id="header-search"
+            type="text"
+            placeholder="Search roles, skills, companies..."
+            class="w-48 md:w-64 h-9 pl-8 pr-3 text-xs text-slate-100 bg-[#111611] border border-[#1F2A1F] rounded-lg placeholder:text-slate-500 focus:outline-none focus:border-indigoAccent-500 focus:ring-1 focus:ring-indigoAccent-500/40 transition-all"
+          />
+        </div>
+
+        <button
+          id="reset-filters-btn"
+          onclick="resetAllFilters()"
+          class="h-9 px-3 sm:px-3.5 rounded-lg border border-indigoAccent-500/40 bg-indigoAccent-500/10 hover:bg-indigoAccent-500/20 text-indigoAccent-300 hover:text-white text-xs font-medium transition-all cursor-pointer whitespace-nowrap inline-flex items-center gap-1.5"
+        >
+          <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+          <span>Reset Filters</span>
+        </button>
+
+        <button
+          id="export-csv-btn"
+          onclick="exportFilteredCSV()"
+          class="h-9 px-3 sm:px-3.5 rounded-lg border border-emeraldAccent-500/40 bg-emeraldAccent-500/10 hover:bg-emeraldAccent-500/20 text-emeraldAccent-300 hover:text-white text-xs font-medium transition-all cursor-pointer whitespace-nowrap inline-flex items-center gap-1.5"
+        >
+          <i data-lucide="download" class="w-3.5 h-3.5"></i>
+          <span>Export CSV</span>
+        </button>
+      </div>
     </div>
   </header>
 
-  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6">
-    <section class="card p-3 sm:p-4">
-      <div class="flex flex-col lg:flex-row gap-3">
-        <div class="relative flex-1">
-          <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
-          <input id="search" type="text" placeholder="Search by title, skills, or description..."
-            class="w-full pl-9 pr-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600">
+  <!-- =========================================================================
+       2. MAIN SHELL (Left Control Panel + Dashboard Content)
+       ========================================================================= -->
+  <div class="flex-1 max-w-[1600px] w-full mx-auto flex">
+
+    <!-- Left Control Panel Sidebar -->
+    <aside
+      id="control-sidebar"
+      class="fixed lg:sticky top-0 lg:top-16 left-0 z-40 lg:z-10 h-screen lg:h-[calc(100vh-4rem)] w-[270px] shrink-0 bg-[#0B0F0B] border-r border-[#1F2A1F] flex flex-col transform -translate-x-full lg:translate-x-0 transition-transform duration-200 ease-out"
+    >
+      <!-- Sidebar Header -->
+      <div class="px-4 py-3.5 border-b border-[#1F2A1F] flex items-center justify-between bg-[#111611]/70">
+        <div class="flex items-center gap-2">
+          <span class="w-1 h-4 rounded-full bg-indigoAccent-500"></span>
+          <span class="text-xs font-semibold tracking-wide text-slate-100 uppercase">Control Panel</span>
         </div>
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-          <select id="source-filter" class="px-3 py-2 text-sm border border-slate-200 rounded-lg bg-slate-50"><option value="all">All Sources</option></select>
-          <select id="keyword-filter" class="px-3 py-2 text-sm border border-slate-200 rounded-lg bg-slate-50"><option value="all">All Categories</option></select>
-          <select id="city-filter" class="px-3 py-2 text-sm border border-slate-200 rounded-lg bg-slate-50"><option value="all">All Cities</option></select>
+        <button onclick="toggleMobileSidebar(false)" class="lg:hidden p-1 text-slate-400 hover:text-white cursor-pointer" aria-label="Close control panel">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <!-- Sidebar Scrollable Filters -->
+      <div class="flex-1 overflow-y-auto px-4 py-4 space-y-5">
+
+        <!-- Mobile-only global search -->
+        <div class="sm:hidden">
+          <label class="block text-[10px] font-mono font-semibold uppercase tracking-wider text-slate-400 mb-2">Global Search</label>
+          <div class="relative">
+            <i data-lucide="search" class="w-3.5 h-3.5 text-slate-500 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+            <input
+              id="mobile-search"
+              type="text"
+              placeholder="Search roles, skills..."
+              class="w-full h-9 pl-8 pr-3 text-xs text-slate-100 bg-[#111611] border border-[#1F2A1F] rounded-lg placeholder:text-slate-500 focus:outline-none focus:border-indigoAccent-500"
+            />
+          </div>
         </div>
-        <button id="clear-btn" class="hidden px-3 py-2 text-xs font-medium text-indigo-600 hover:bg-indigo-50 rounded-lg">Clear Filters</button>
-      </div>
-    </section>
 
-    <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-      <div class="card p-5">
-        <div class="flex items-center justify-between text-xs font-medium text-slate-500"><span>Total Open Roles</span><i data-lucide="briefcase" class="w-4 h-4"></i></div>
-        <div class="mt-3 flex items-baseline gap-2"><span id="kpi-total" class="text-2xl font-semibold tabular">0</span><span id="kpi-total-sub" class="text-xs text-slate-500">of 0</span></div>
-      </div>
-      <div class="card p-5">
-        <div class="flex items-center justify-between text-xs font-medium text-slate-500"><span>Active Sources</span><i data-lucide="building-2" class="w-4 h-4"></i></div>
-        <div class="mt-3 flex items-baseline gap-2"><span id="kpi-sources" class="text-2xl font-semibold tabular">0</span><span id="kpi-sources-sub" class="text-xs text-slate-500 truncate">None</span></div>
-      </div>
-      <div class="card p-5">
-        <div class="flex items-center justify-between text-xs font-medium text-slate-500"><span>Top Hiring Hub</span><i data-lucide="map-pin" class="w-4 h-4"></i></div>
-        <div class="mt-3 flex items-baseline gap-2"><span id="kpi-city" class="text-2xl font-semibold truncate">—</span><span id="kpi-city-sub" class="text-xs text-slate-500 tabular">0 roles</span></div>
-      </div>
-      <div class="card p-5">
-        <div class="flex items-center justify-between text-xs font-medium text-slate-500"><span>Avg. Min Experience</span><i data-lucide="award" class="w-4 h-4"></i></div>
-        <div class="mt-3 flex items-baseline gap-2"><span id="kpi-exp" class="text-2xl font-semibold tabular">—</span><span id="kpi-exp-sub" class="text-xs text-slate-500">not specified</span></div>
-      </div>
-    </section>
+        <!-- SOURCE Checkboxes -->
+        <div>
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-[10px] font-mono font-semibold uppercase tracking-wider text-slate-400">Source</span>
+            <span id="source-filter-meta" class="text-[10px] font-mono text-slate-500">2/2</span>
+          </div>
+          <div id="source-filter-list" class="space-y-1.5">
+            <!-- Rendered by JS -->
+          </div>
+        </div>
 
-    <div id="empty" class="hidden card py-16 text-center">
-      <i data-lucide="search-x" class="w-8 h-8 mx-auto text-slate-300"></i>
-      <h2 class="mt-3 text-sm font-semibold">No matching roles found</h2>
-      <p class="mt-1 text-xs text-slate-500">Try clearing one or more filters.</p>
-      <button id="empty-clear" class="mt-4 px-4 py-2 text-xs font-medium text-white bg-indigo-600 rounded-lg">Clear All Filters</button>
-    </div>
+        <div class="h-px bg-[#1F2A1F]"></div>
 
-    <section id="overview-panel" class="grid grid-cols-1 lg:grid-cols-2 gap-5">
-      <div class="card p-5 sm:p-6">
-        <h2 class="text-sm font-semibold">Roles by Company & Category</h2><p class="text-xs text-slate-500 mt-1">Open positions by source and role category</p>
-        <div class="chart-wrap mt-5"><canvas id="company-chart"></canvas></div>
-      </div>
-      <div class="card p-5 sm:p-6">
-        <h2 class="text-sm font-semibold">Distribution by City</h2><p class="text-xs text-slate-500 mt-1">Open roles across normalized Indian hubs</p>
-        <div class="chart-wrap mt-5"><canvas id="city-chart"></canvas></div>
-      </div>
-      <div class="card p-5 sm:p-6">
-        <h2 class="text-sm font-semibold">Most In-Demand Skills</h2><p class="text-xs text-slate-500 mt-1">Frequency from structured skills fields</p>
-        <div class="chart-wrap mt-5"><canvas id="skills-chart"></canvas></div>
-      </div>
-      <div class="card p-5 sm:p-6">
-        <h2 class="text-sm font-semibold">Posting Velocity</h2><p class="text-xs text-slate-500 mt-1">Daily volume of new listings</p>
-        <div class="chart-wrap mt-5"><canvas id="velocity-chart"></canvas></div>
-      </div>
-    </section>
+        <!-- KEYWORDS Checkboxes -->
+        <div>
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-[10px] font-mono font-semibold uppercase tracking-wider text-slate-400">Keywords</span>
+            <span id="keyword-filter-meta" class="text-[10px] font-mono text-slate-500">4/4</span>
+          </div>
+          <div id="keyword-filter-list" class="space-y-1.5">
+            <!-- Rendered by JS -->
+          </div>
+        </div>
 
-    <section id="explorer-panel" class="hidden card overflow-hidden">
-      <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between">
-        <div><h2 class="text-sm font-semibold">Open Positions</h2><p class="text-xs text-slate-500 mt-1">Select a row to inspect the full role.</p></div>
-        <span id="row-count" class="text-xs text-slate-500 tabular">0 roles</span>
-      </div>
-      <div class="overflow-x-auto max-h-[620px]">
-        <table class="w-full text-left text-sm">
-          <thead class="sticky top-0 bg-slate-50 border-b border-slate-200 text-[11px] uppercase tracking-wider text-slate-500">
-            <tr><th class="px-5 py-3">Title</th><th class="px-4 py-3">Company</th><th class="px-4 py-3">Category</th><th class="px-4 py-3">City</th><th class="px-4 py-3">Posted</th><th class="px-5 py-3 text-right">Action</th></tr>
-          </thead>
-          <tbody id="table-body" class="divide-y divide-slate-100"></tbody>
-        </table>
-      </div>
-    </section>
-  </main>
+        <div class="h-px bg-[#1F2A1F]"></div>
 
-  <footer class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 border-t border-slate-200 text-xs text-slate-500 flex justify-between">
-    <span>Talent Intelligence · Executive Analytics View</span><span>Schema: jobs.db (SQLite)</span>
-  </footer>
+        <!-- LOCATION Checkboxes -->
+        <div>
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-[10px] font-mono font-semibold uppercase tracking-wider text-slate-400">Location</span>
+            <button onclick="clearLocationFilters()" class="text-[10px] font-mono text-indigoAccent-400 hover:text-indigoAccent-300 cursor-pointer">All</button>
+          </div>
+          <div id="location-filter-list" class="space-y-1 max-h-48 overflow-y-auto pr-1">
+            <!-- Rendered by JS -->
+          </div>
+        </div>
 
-  <div id="backdrop" class="backdrop fixed inset-0 z-40 bg-slate-900/30 hidden opacity-0"></div>
-  <aside id="drawer" class="drawer fixed top-0 right-0 z-50 h-screen w-full max-w-xl bg-white border-l border-slate-200 shadow-2xl translate-x-full flex flex-col">
-    <div class="px-6 py-5 border-b border-slate-200 flex justify-between gap-4">
-      <div><span id="drawer-source" class="text-[11px] font-medium px-2 py-1 rounded-full bg-indigo-50 text-indigo-700"></span><h2 id="drawer-title" class="mt-3 text-lg font-semibold"></h2><p id="drawer-meta" class="mt-2 text-xs text-slate-500"></p></div>
-      <button id="close-drawer" class="p-2 rounded-lg hover:bg-slate-100"><i data-lucide="x" class="w-5 h-5"></i></button>
-    </div>
-    <div class="flex-1 overflow-y-auto px-6 py-6 space-y-6">
-      <div class="grid grid-cols-2 gap-3"><div class="p-4 rounded-lg bg-slate-50 border border-slate-200"><span class="text-[11px] text-slate-500">Experience</span><p id="drawer-exp" class="mt-1 text-sm font-semibold"></p></div><div class="p-4 rounded-lg bg-slate-50 border border-slate-200"><span class="text-[11px] text-slate-500">Category</span><p id="drawer-category" class="mt-1 text-sm font-semibold capitalize"></p></div></div>
-      <div><h3 class="text-xs font-semibold uppercase tracking-wider text-slate-500">Location</h3><p id="drawer-location" class="mt-2 text-sm text-slate-700"></p></div>
-      <div><h3 class="text-xs font-semibold uppercase tracking-wider text-slate-500">Skills</h3><div id="drawer-skills" class="mt-2 flex flex-wrap gap-2"></div></div>
-      <div><h3 class="text-xs font-semibold uppercase tracking-wider text-slate-500">Qualifications</h3><p id="drawer-qualification" class="mt-2 text-sm text-slate-600"></p></div>
-      <div><h3 class="text-xs font-semibold uppercase tracking-wider text-slate-500">Description</h3><p id="drawer-description" class="mt-2 text-sm leading-relaxed text-slate-600"></p></div>
-    </div>
-    <div class="px-6 py-4 border-t border-slate-200 flex justify-end"><a id="drawer-link" target="_blank" rel="noopener" class="inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold text-white bg-indigo-600 rounded-lg">View Original Posting <i data-lucide="external-link" class="w-4 h-4"></i></a></div>
-  </aside>
+        <div class="h-px bg-[#1F2A1F]"></div>
+
+        <!-- EXPERIENCE RANGE Slider -->
+        <div>
+          <div class="flex items-center justify-between mb-2.5">
+            <span class="text-[10px] font-mono font-semibold uppercase tracking-wider text-slate-400">Experience Range</span>
+            <span id="exp-range-label" class="text-[11px] font-mono font-semibold text-emeraldAccent-400 tabular-nums">0 - 12 Yrs</span>
+          </div>
+          <input
+            id="exp-max-slider"
+            type="range"
+            min="0"
+            max="12"
+            value="12"
+            class="exec-slider"
+          />
+          <div class="flex justify-between text-[10px] font-mono text-slate-500 mt-1.5 tabular-nums">
+            <span>0 Yrs</span>
+            <span>6 Yrs</span>
+            <span>12+ Yrs</span>
+          </div>
+        </div>
+
+        <div class="h-px bg-[#1F2A1F]"></div>
+
+        <!-- SKILLS SEARCH -->
+        <div>
+          <label for="skills-search" class="block text-[10px] font-mono font-semibold uppercase tracking-wider text-slate-400 mb-2">
+            Skills Search
+          </label>
+          <div class="relative">
+            <i data-lucide="code-2" class="w-3.5 h-3.5 text-indigoAccent-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+            <input
+              id="skills-search"
+              type="text"
+              placeholder="e.g. Snowflake, Python, SQL"
+              class="w-full h-9 pl-8 pr-3 text-xs text-slate-100 bg-[#111611] border border-[#1F2A1F] rounded-lg placeholder:text-slate-500 focus:outline-none focus:border-indigoAccent-500 focus:ring-1 focus:ring-indigoAccent-500/30 transition-all"
+            />
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Sidebar Footer -->
+      <div class="px-4 py-3 border-t border-[#1F2A1F] bg-[#090C09] flex items-center justify-between text-[10px] font-mono text-slate-500">
+        <span>DB: <strong class="text-slate-300">jobs.db</strong></span>
+        <span id="sidebar-match-count" class="text-indigoAccent-400 font-semibold tabular-nums">19 / 19 MATCH</span>
+      </div>
+    </aside>
+
+    <!-- Main Dashboard Content Area -->
+    <main class="flex-1 min-w-0 p-4 sm:p-5 lg:p-6 space-y-5">
+
+      <!-- TOP ROW: 4 Executive KPI Cards -->
+      <section aria-label="Key Metrics" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+
+        <!-- KPI 1: TOTAL JOBS -->
+        <div class="exec-card p-5">
+          <div class="exec-card-top-indigo"></div>
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-medium text-slate-400">Total Jobs</span>
+            <i data-lucide="briefcase" class="w-4 h-4 text-indigoAccent-400"></i>
+          </div>
+          <div id="kpi-total-jobs" class="text-3xl font-bold text-slate-50 mt-2.5 tracking-tight tabular-nums">19</div>
+          <div id="kpi-total-sub" class="text-xs font-medium text-emeraldAccent-400 mt-1.5 flex items-center gap-1 tabular-nums">
+            <i data-lucide="trending-up" class="w-3.5 h-3.5"></i>
+            <span>+12% this week</span>
+          </div>
+        </div>
+
+        <!-- KPI 2: TARGET SOURCES -->
+        <div class="exec-card p-5">
+          <div class="exec-card-top-emerald"></div>
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-medium text-slate-400">Target Sources</span>
+            <i data-lucide="building-2" class="w-4 h-4 text-emeraldAccent-400"></i>
+          </div>
+          <div id="kpi-sources-count" class="text-3xl font-bold text-slate-50 mt-2.5 tracking-tight tabular-nums">2</div>
+          <div id="kpi-sources-badges" class="mt-2 flex flex-wrap items-center gap-3 text-xs font-medium">
+            <span class="inline-flex items-center gap-1.5 text-slate-300">
+              <span class="w-2 h-2 rounded-full bg-indigoAccent-500"></span>Genpact
+            </span>
+            <span class="inline-flex items-center gap-1.5 text-slate-300">
+              <span class="w-2 h-2 rounded-full bg-emeraldAccent-500"></span>Deloitte
+            </span>
+          </div>
+        </div>
+
+        <!-- KPI 3: TOP LOCATION -->
+        <div class="exec-card p-5">
+          <div class="exec-card-top-indigo"></div>
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-medium text-slate-400">Top Location</span>
+            <i data-lucide="map-pin" class="w-4 h-4 text-indigoAccent-400"></i>
+          </div>
+          <div id="kpi-top-location" class="text-2xl sm:text-3xl font-bold text-slate-50 mt-2.5 tracking-tight truncate">Bengaluru</div>
+          <div id="kpi-top-location-sub" class="text-xs text-slate-400 mt-1.5 tabular-nums">5 open roles</div>
+        </div>
+
+        <!-- KPI 4: TOP SKILL DEMAND -->
+        <div class="exec-card p-5">
+          <div class="exec-card-top-emerald"></div>
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-medium text-slate-400">Top Skill Demand</span>
+            <i data-lucide="cpu" class="w-4 h-4 text-emeraldAccent-400"></i>
+          </div>
+          <div id="kpi-top-skills" class="text-xl sm:text-2xl font-bold text-slate-50 mt-3 tracking-tight truncate">SQL / Python</div>
+          <div id="kpi-top-skills-sub" class="text-xs text-slate-400 mt-2 tabular-nums">12 roles</div>
+        </div>
+
+      </section>
+
+      <!-- MIDDLE ROW: 2 Interactive Chart.js Charts -->
+      <section aria-label="Analytics Charts" class="grid grid-cols-1 xl:grid-cols-2 gap-4">
+
+        <!-- Left Chart: Job Distribution by Track & Source -->
+        <div class="exec-card p-5 flex flex-col">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+            <div class="flex items-center gap-2">
+              <span class="w-1 h-4 rounded-full bg-indigoAccent-500"></span>
+              <h2 class="text-sm font-semibold text-slate-100">
+                Job Distribution by Track &amp; Source
+              </h2>
+            </div>
+            <div class="flex items-center gap-3.5 text-xs font-medium">
+              <span class="inline-flex items-center gap-1.5 text-slate-300">
+                <span class="w-2.5 h-2.5 rounded-sm bg-indigoAccent-500"></span>Genpact
+              </span>
+              <span class="inline-flex items-center gap-1.5 text-slate-300">
+                <span class="w-2.5 h-2.5 rounded-sm bg-emeraldAccent-500"></span>Deloitte
+              </span>
+            </div>
+          </div>
+          <div class="relative h-64 w-full">
+            <canvas id="chart-track-source"></canvas>
+          </div>
+        </div>
+
+        <!-- Right Chart: Top Required Skills -->
+        <div class="exec-card p-5 flex flex-col">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+            <div class="flex items-center gap-2">
+              <span class="w-1 h-4 rounded-full bg-indigoAccent-400"></span>
+              <h2 class="text-sm font-semibold text-slate-100">
+                Top Required Skills
+              </h2>
+            </div>
+            <span class="text-[11px] font-mono text-slate-400">
+              Acid Lime &rarr; Amber Demand
+            </span>
+          </div>
+          <div class="relative h-64 w-full">
+            <canvas id="chart-top-skills"></canvas>
+          </div>
+        </div>
+
+      </section>
+
+      <!-- SECONDARY ANALYTICS ROW: Roles by City & Posting Activity Trend -->
+      <section aria-label="Secondary Analytics Charts" class="grid grid-cols-1 xl:grid-cols-2 gap-4">
+
+        <!-- Left Chart: Roles by City -->
+        <div class="exec-card p-5 flex flex-col">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+            <div class="flex items-center gap-2">
+              <span class="w-1 h-4 rounded-full bg-teal-400"></span>
+              <h2 class="text-sm font-semibold text-slate-100">
+                Roles by City
+              </h2>
+            </div>
+            <span class="text-[11px] font-mono text-slate-400">
+              Normalized Tech Hubs
+            </span>
+          </div>
+          <div class="relative h-64 w-full">
+            <canvas id="chart-roles-by-city"></canvas>
+          </div>
+        </div>
+
+        <!-- Right Chart: Posting Activity Trend -->
+        <div class="exec-card p-5 flex flex-col">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+            <div class="flex items-center gap-2">
+              <span class="w-1 h-4 rounded-full bg-emeraldAccent-400"></span>
+              <h2 class="text-sm font-semibold text-slate-100">
+                Posting Activity Trend
+              </h2>
+            </div>
+            <span class="text-[11px] font-mono text-slate-400">
+              Daily Volume by posted_date
+            </span>
+          </div>
+          <div class="relative h-64 w-full">
+            <canvas id="chart-posting-trend"></canvas>
+          </div>
+        </div>
+
+      </section>
+
+      <!-- BOTTOM ROW: Live Job Feed + Active Inspection Drawer -->
+      <section aria-label="Live Job Feed and Role Inspector" class="grid grid-cols-1 xl:grid-cols-12 gap-4">
+
+        <!-- Left Split Panel: Live Job Feed -->
+        <div class="xl:col-span-7 exec-card flex flex-col min-h-[380px]">
+          <div class="px-5 py-3.5 border-b border-[#1F2A1F] flex items-center justify-between gap-3 bg-[#0E130E]/80">
+            <div class="flex items-center gap-2">
+              <span class="w-2 h-2 rounded-full bg-indigoAccent-400 shadow-[0_0_8px_rgba(163,230,53,0.85)]"></span>
+              <h2 class="text-xs font-semibold uppercase tracking-wider text-slate-100">Live Job Feed</h2>
+            </div>
+            <span id="feed-count-badge" class="text-[11px] font-mono text-slate-400 tabular-nums">19 roles</span>
+          </div>
+
+          <div class="flex-1 overflow-x-auto max-h-[380px] overflow-y-auto">
+            <table class="w-full text-left border-collapse">
+              <thead class="sticky top-0 z-10 bg-[#0B0F0B] border-b border-[#1F2A1F] text-[10px] font-mono font-semibold uppercase tracking-wider text-slate-400">
+                <tr>
+                  <th class="py-2.5 px-4 whitespace-nowrap">Role</th>
+                  <th class="py-2.5 px-3 whitespace-nowrap">Company</th>
+                  <th class="py-2.5 px-3 whitespace-nowrap">Skills</th>
+                  <th class="py-2.5 px-4 text-right whitespace-nowrap">Action</th>
+                </tr>
+              </thead>
+              <tbody id="live-job-feed-body" class="divide-y divide-[#1F2A1F]/70 text-xs">
+                <!-- Populated by JS -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Right Split Panel: Active Inspection Drawer -->
+        <div id="inspection-drawer" class="xl:col-span-5 exec-card flex flex-col min-h-[380px]">
+          <div class="exec-card-top-indigo"></div>
+          <div class="px-5 py-3.5 border-b border-[#1F2A1F] flex items-center justify-between gap-2 bg-[#0E130E]/80">
+            <div class="flex items-center gap-2">
+              <span class="w-1 h-3.5 rounded-full bg-indigoAccent-500"></span>
+              <h2 class="text-xs font-semibold uppercase tracking-wider text-slate-100">Active Inspection Drawer</h2>
+            </div>
+            <span id="inspector-date-badge" class="text-[10px] font-mono text-slate-400 tabular-nums">—</span>
+          </div>
+
+          <div id="inspector-content" class="flex-1 p-5 flex flex-col justify-between gap-4">
+            <!-- Populated dynamically by JS -->
+          </div>
+        </div>
+
+      </section>
+
+    </main>
+  </div>
 
   <script>
-    const JOBS_DATA = [];
-    const state = { search:"", source:"all", keyword:"all", city:"all", tab:"overview" };
-    const charts = {};
+    /* =========================================================================
+       1. Dataset — 19 records from jobs.db (Genpact & Deloitte)
+       ========================================================================= */
+    const JOBS_DATA = [
+      {
+        source: "genpact",
+        keyword: "talent acquisition",
+        job_id: "JR10040522",
+        title: "Sr. Manager - Talent Acquisition 4D",
+        location: "1401-G-India: ITES SEZ Building No. 7, Sector-135 Noida",
+        min_experience: null,
+        max_experience: null,
+        skills: "Client Relations, Critical Thinking, Human Resources Operations, Process Standardization, Stakeholder Management, Talent Acquisition",
+        posted_date: "2026-12-11",
+        job_link: "https://genpact.wd108.myworkdayjobs.com/en-US/External_Careers/job/1401-G-India-ITES-SEZ-Building-No-7-Sector-135-Noida/Sr-Manager---Talent-Acquisition-4D_JR10040522",
+        description: "Lead the end-to-end Talent Acquisition Operations and Pre-Boarding Services function globally, ensuring seamless candidate-to-employee transition, superior stakeholder experience, operational excellence, and compliance across all regions. Oversee interview coordination, offer management, pre-boarding, background screening, vendor governance, reporting, process optimization, and people leadership.",
+        qualification: "Bachelors - HR/Industrial Relations, HR Management, Psychology, MBA. Certifications: PHR (Symbiosis), SPHR (HRCI)."
+      },
+      {
+        source: "deloitte",
+        keyword: "data engineer",
+        job_id: "61557044",
+        title: "T&T | Engineering | Manager | GCP | PAN India",
+        location: "Bengaluru",
+        min_experience: null,
+        max_experience: null,
+        skills: "GCP, BigQuery, Dataflow, Dataproc, Pub/Sub, Cloud Composer, Python, SQL, Spark, ETL/ELT, Terraform, CI/CD",
+        posted_date: "2026-12-15",
+        job_link: "https://southasiacareers.deloitte.com/job/Bengaluru-T&T-Engineering-Manager-GCP-PAN-India/61557044/",
+        description: "Design, develop, and maintain scalable data engineering solutions on Google Cloud Platform (GCP). Build and optimize batch and real-time data pipelines using BigQuery, Dataflow, Dataproc, and Pub/Sub. Lead cloud data migration, modernization, and transformation initiatives while ensuring platform performance, scalability, security, and cost optimization.",
+        qualification: "B.Tech / BE or equivalent."
+      },
+      {
+        source: "deloitte",
+        keyword: "data engineer",
+        job_id: "62330444",
+        title: "Manager | Snowflake | Mum, Delhi, Hyd, Pune",
+        location: "Ahmedabad",
+        min_experience: 7,
+        max_experience: 10,
+        skills: "Snowflake, Snowpipe, PL/SQL, Python, ETL/ELT, CI/CD, Git, AWS, Streamlit, Snowpark",
+        posted_date: "2026-12-14",
+        job_link: "https://southasiacareers.deloitte.com/job/Ahmedabad-Manager-Snowflake-Mum%2CDelhi%2CHyd%2CPune-Engineering-Data-Modernization-&-Migration/62330444/",
+        description: "Hands-on Snowflake Data Engineer with 7–10 years of experience building and maintaining enterprise data platforms. Work across data ingestion, transformation, modeling, security (RBAC, masking policies), Snowpark, Cortex AI/ML, and Streamlit applications.",
+        qualification: "BE / B.Tech, BCA / MCA or equivalent engineering degree."
+      },
+      {
+        source: "genpact",
+        keyword: "data engineer",
+        job_id: "JR10038033",
+        title: "Sr. Data Engineer 4B",
+        location: "1401-G-India: Floor 1 to 12, Hafeezpet Phoenix, Hyderabad",
+        min_experience: null,
+        max_experience: null,
+        skills: "Apache Kafka, Apache Spark, Databricks, Data Engineering, ETL/ELT, Docker, Git, Kubernetes, Python, Snowflake",
+        posted_date: "2026-12-16",
+        job_link: "https://genpact.wd108.myworkdayjobs.com/en-US/External_Careers/job/1401-G-India-Floor-1-to-12-Hafeezpet-Phoenix-Hyderabad/Sr-Data-Engineer-4B_JR10038033",
+        description: "Develop and optimize complex data pipelines and integration frameworks. Perform data reconciliation, advanced transformation development, CI/CD automation, observability, alerting, and cloud cost-aware engineering practices. Mentor junior engineers.",
+        qualification: "Bachelors - Computer Science, Data Science, Statistics, Masters - Data Science. Databricks & Azure certifications."
+      },
+      {
+        source: "genpact",
+        keyword: "data engineer",
+        job_id: "JR10041099",
+        title: "Lead Data Engineer 4C",
+        location: "1401-G-India: Ph V, STPI, Gurgaon",
+        min_experience: null,
+        max_experience: null,
+        skills: "Apache Airflow, Data Engineering, Data Integration, Data Modeling, SQL, Snowflake, Python",
+        posted_date: "2026-12-15",
+        job_link: "https://genpact.wd108.myworkdayjobs.com/en-US/External_Careers/job/1401-G-India-Ph-V--STPI-Gurgaon/Lead-Data-Engineer-4C_JR10041099",
+        description: "Work directly with stakeholders to gather, analyze, and translate business requirements into technical solutions. Design scalable ETL pipelines, Apache Airflow orchestration, and secure enterprise data models.",
+        qualification: "Bachelors - Computer Science, Data Science, Statistics."
+      },
+      {
+        source: "genpact",
+        keyword: "data analyst",
+        job_id: "JR10040946",
+        title: "Sr. Data Analyst 4B",
+        location: "1401-G-India: Floor 1 to 12, Hafeezpet Phoenix, Hyderabad",
+        min_experience: null,
+        max_experience: null,
+        skills: "SQL, Snowflake, ETL/ELT, Data Analysis, Data Validation",
+        posted_date: "2026-12-15",
+        job_link: "https://genpact.wd108.myworkdayjobs.com/en-US/External_Careers/job/1401-G-India-Floor-1-to-12-Hafeezpet-Phoenix-Hyderabad/Sr-Data-Analyst-4B_JR10040946",
+        description: "Responsible for data analysis, complex SQL-based data extraction, query optimization, data validation, and insights generation using Snowflake enterprise data platforms. Monitor scheduled jobs and resolve operational issues.",
+        qualification: "Bachelors - Business Analytics, Computer Science, Statistics, Masters - Data Science."
+      },
+      {
+        source: "genpact",
+        keyword: "data analyst",
+        job_id: "JR10040947",
+        title: "Sr. Data Analyst 4A",
+        location: "1401-G-India: 1st floor Nyati tech park, Pune",
+        min_experience: null,
+        max_experience: null,
+        skills: "SQL, Snowflake, ETL/ELT, Data Analytics, Data Validation",
+        posted_date: "2026-12-15",
+        job_link: "https://genpact.wd108.myworkdayjobs.com/en-US/External_Careers/job/1401-G-India-1st-floor-Nyati-tech-park-Pune/Sr-Data-Analyst-4A_JR10040947",
+        description: "Write and optimize complex SQL queries for data extraction, analysis, and reporting. Work with data stored in Snowflake, investigate discrepancies, perform root cause analysis, and support production operations.",
+        qualification: "Bachelors - Business Analytics, Computer Science, Statistics, Masters - Data Science."
+      },
+      {
+        source: "genpact",
+        keyword: "data engineer",
+        job_id: "JR10040900",
+        title: "Lead Data Engineer 4C",
+        location: "1401-G-India: Stellar, STPI, Noida",
+        min_experience: null,
+        max_experience: null,
+        skills: "AWS, Azure, Databricks, Data Engineering, Data Integration, CI/CD",
+        posted_date: "2026-12-14",
+        job_link: "https://genpact.wd108.myworkdayjobs.com/en-US/External_Careers/job/1401-G-India-Stellar-STPI-Noida/Lead-Data-Engineer-4C_JR10040900-1",
+        description: "Lead delivery quality for a data engineering module or workstream. Define engineering standards, coding practices, and reusable pipeline frameworks. Drive CI/CD adoption, testing automation, and observability.",
+        qualification: "Bachelors - Computer Science, Data Science, Statistics. Databricks / Azure Certified."
+      },
+      {
+        source: "genpact",
+        keyword: "data engineer",
+        job_id: "JR10040901",
+        title: "Delivery Manager, Data Engineering 4D",
+        location: "1401-G-India: Floor 1 to 12, Hafeezpet Phoenix, Hyderabad",
+        min_experience: null,
+        max_experience: null,
+        skills: "Azure Data Factory, Client Relations, Data Governance, Power BI, Program Management",
+        posted_date: "2026-12-14",
+        job_link: "https://genpact.wd108.myworkdayjobs.com/en-US/External_Careers/job/1401-G-India-Floor-1-to-12-Hafeezpet-Phoenix-Hyderabad/Delivery-Manager--Data-Engineering-4D_JR10040901",
+        description: "Own planning and execution of data engineering projects and delivery workstreams. Monitor KPIs, SLAs, quality metrics, budget, margin, and utilization targets while managing client communications and escalations.",
+        qualification: "Bachelors - Computer Science, Data Science, Statistics. Certifications: ITIL Foundation, PMP."
+      },
+      {
+        source: "genpact",
+        keyword: "business analyst",
+        job_id: "JR10036197",
+        title: "Sr. Specialist - F&A - R2R 4C",
+        location: "1401-G-India: INFOSPACE IT PARK, TOWER -4, JHARSA, Gurgaon",
+        min_experience: 4,
+        max_experience: 5,
+        skills: "SQL, Python, Power BI, Oracle ERP, SAP ERP, Regulatory Reporting, Data Governance",
+        posted_date: "2026-12-17",
+        job_link: "https://genpact.wd108.myworkdayjobs.com/en-US/External_Careers/job/1401-G-India-INFOSPACE-IT-PARK-TOWER--4-JHARSA-Gurgaon/Sr-Specialist---F-A---R2R-4C_JR10036197",
+        description: "Senior Data & Business Analyst within Regulatory Reporting supporting an Australian Bank. Minimum 4–5 years' experience. Transform source data into regulatory-ready datasets, develop Python/SAS/SQL code, and build Power BI dashboards.",
+        qualification: "Bachelor's in Finance, Accounting, Information Systems, Data Science, or CS. CBAP or CDMP preferred."
+      },
+      {
+        source: "genpact",
+        keyword: "data engineer",
+        job_id: "JR10041344",
+        title: "Sr. AI Engineer 4B",
+        location: "1401-G-India: Ph V, STPI, Gurgaon",
+        min_experience: null,
+        max_experience: null,
+        skills: "AI Agents, Artificial Intelligence, Deep Learning, GCP, PyTorch, TensorFlow, Python",
+        posted_date: "2026-12-17",
+        job_link: "https://genpact.wd108.myworkdayjobs.com/en-US/External_Careers/job/1401-G-India-Ph-V--STPI-Gurgaon/Sr-AI-Engineer-4B_JR10041344",
+        description: "Design and implement end-to-end machine learning pipelines for production analytics use cases. Own model development lifecycle including feature engineering, training, validation, deployment, and mentoring junior AI engineers.",
+        qualification: "Bachelors - CS, Math, Software Engineering, Masters - AI / Statistics. Certs: Generative AI & LLMs."
+      },
+      {
+        source: "genpact",
+        keyword: "data engineer",
+        job_id: "JR10041314",
+        title: "AI Engineer 4A",
+        location: "1401-G-India: Stellar, STPI, Noida",
+        min_experience: null,
+        max_experience: null,
+        skills: "AI Agents, AWS, GCP, Azure, Machine Learning, NLP, PyTorch, TensorFlow, Python",
+        posted_date: "2026-12-17",
+        job_link: "https://genpact.wd108.myworkdayjobs.com/en-US/External_Careers/job/1401-G-India-Stellar-STPI-Noida/AI-Engineer-4A_JR10041314",
+        description: "Develop and train machine learning models on structured datasets under senior engineer guidance. Write production-ready Python code for preprocessing, feature engineering, and model evaluation pipelines.",
+        qualification: "Bachelors - AI, CS, Math, Software Engineering. Certs: Deep Learning Foundations (IIT Kharagpur)."
+      },
+      {
+        source: "deloitte",
+        keyword: "data analyst",
+        job_id: "59869344",
+        title: "Consultant | Oracle Analytics Cloud",
+        location: "Hyderabad",
+        min_experience: 3,
+        max_experience: 5,
+        skills: "Oracle Analytics Cloud, SQL, Oracle Database, OBIEE, Data Visualization, ETL/ELT",
+        posted_date: "2026-12-14",
+        job_link: "https://southasiacareers.deloitte.com/job/Hyderabad-Consultant-Oracle-Analytics-Cloud-Hyderabad-Oracle/59869344/",
+        description: "3–5 years of experience in Oracle Analytics Cloud (OAC) development. Create interactive dashboards, semantic models (RPD), Data Flows, and executive BI reports connected to Autonomous Database and ADW.",
+        qualification: "Any B.Tech / BE."
+      },
+      {
+        source: "deloitte",
+        keyword: "data engineer",
+        job_id: "61565844",
+        title: "Manager | Azure Databricks | Data Modernization",
+        location: "Bengaluru",
+        min_experience: 8,
+        max_experience: 12,
+        skills: "Azure Databricks, Azure Data Factory, Azure, Python, SQL, CI/CD, Databricks",
+        posted_date: "2026-12-15",
+        job_link: "https://southasiacareers.deloitte.com/job/Bengaluru-Manager-Azure-Databricks-Bengaluru-Engineering-Data-Modernization-&-Migration/61565844/",
+        description: "Experience Band: 8–12 years. Design and implement scalable, secure, and high-performance data architectures on Azure using ADF, Databricks, Synapse Analytics, and Delta Live Tables with Azure DevOps CI/CD.",
+        qualification: "Bachelor's degree in CS, IT, MIS or equivalent. Azure & Databricks certifications preferred."
+      },
+      {
+        source: "deloitte",
+        keyword: "data engineer",
+        job_id: "58936944",
+        title: "Deputy Manager | Data Engineering",
+        location: "Hyderabad",
+        min_experience: 5,
+        max_experience: null,
+        skills: "AWS, Azure, GCP, Apache Spark, Databricks, SQL, Python, Docker, Kubernetes, BigQuery",
+        posted_date: "2026-12-15",
+        job_link: "https://southasiacareers.deloitte.com/job/Hyderabad-Deputy-Manager-Data-Engineering-Bengaluru-Engineering-as-a-Service-Operate/58936944/",
+        description: "5+ years of hands-on experience in Data Engineering and cloud-based data solutions. Lead design and implementation of scalable data lakes, ETL/ELT pipelines, serverless processing, and pre-sales technical proposals.",
+        qualification: "BE / ME / B.Tech / M.Tech / BSc / MSc / BCA / MCA."
+      },
+      {
+        source: "deloitte",
+        keyword: "data engineer",
+        job_id: "58083944",
+        title: "Lead Senior Associate | Testing Automation",
+        location: "Bengaluru",
+        min_experience: 7,
+        max_experience: null,
+        skills: "Selenium, Java, Cucumber BDD, Cypress, SQL, CI/CD, AWS, Azure",
+        posted_date: "2026-12-14",
+        job_link: "https://southasiacareers.deloitte.com/job/Bengaluru-Lead-Senior-Associate-Testing-Automation-Bengaluru-Engineering-as-a-Service-Operate/58083944/",
+        description: "7+ years of experience as a QA Automation Engineer. Build automation test frameworks, API automation with Rest Assured, SQL-based data validation, and leverage AI tools (GitHub Copilot, Claude) to accelerate delivery.",
+        qualification: "BE / B.Tech / M.Tech / BSc / MSc / BCA / MCA."
+      },
+      {
+        source: "deloitte",
+        keyword: "data engineer",
+        job_id: "58173644",
+        title: "Assistant Manager | Data Engineer | IT",
+        location: "Mumbai",
+        min_experience: null,
+        max_experience: null,
+        skills: "ETL/ELT, SQL, Data Warehousing, Data Governance, Cloud Platform",
+        posted_date: "2026-12-15",
+        job_link: "https://southasiacareers.deloitte.com/job/Mumbai-Enabling-Areas-IT-Assistant-Manager-Data-Engineer/58173644/",
+        description: "Design, build, and optimize scalable ETL/ELT pipelines for processing large volumes of structured and unstructured data. Develop and maintain enterprise data warehouses and modern data platforms for Deloitte India.",
+        qualification: "Bachelor's degree in Computer Science, Information Technology, Engineering, or a related field."
+      },
+      {
+        source: "deloitte",
+        keyword: "data engineer",
+        job_id: "62327844",
+        title: "Lead Senior Associate | Data Engineering",
+        location: "Chennai",
+        min_experience: 5,
+        max_experience: null,
+        skills: "AWS, Azure, GCP, Apache Spark, Databricks, SQL, Python, Docker, Kubernetes",
+        posted_date: "2026-12-14",
+        job_link: "https://southasiacareers.deloitte.com/job/Chennai-Lead-Senior-Associate-Data-Engineering-Chennai-Engineering-as-a-Service-Operate/62327844/",
+        description: "5+ years hands-on experience in Data Engineering and cloud-based data solutions. Drive pre-sales activities, scalable data lake architectures, and ETL/ELT pipeline optimization.",
+        qualification: "BE / B.Tech or equivalent. Cloud certifications (AWS/Azure/GCP) preferred."
+      },
+      {
+        source: "deloitte",
+        keyword: "data engineer",
+        job_id: "61571544",
+        title: "Consultant | Oracle PL/SQL | Data Modernization",
+        location: "Delhi",
+        min_experience: 4,
+        max_experience: 7,
+        skills: "Oracle PL/SQL, SQL, Python, CI/CD, AWS, Java",
+        posted_date: "2026-12-15",
+        job_link: "https://southasiacareers.deloitte.com/job/Delhi-Consultant-Oracle-PLSQL-Delhi-Engineering-Data-Modernization-&-Migration/61571544/",
+        description: "Grade-2 (4–7 years) role in Delhi/Gurgaon. Strong Oracle SQL/PL/SQL skills (50%), Python (30%), Control-M (10%), and Java (10%) with CI/CD awareness for end-to-end data modernization delivery.",
+        qualification: "Bachelor's degree in Engineering or related field."
+      }
+    ];
 
-    function normalizeCity(location) {
-      const s = String(location || "").toLowerCase();
-      const cities = [["bengaluru","Bengaluru"],["bangalore","Bengaluru"],["hyderabad","Hyderabad"],["noida","Noida"],["gurgaon","Gurgaon"],["gurugram","Gurgaon"],["pune","Pune"],["mumbai","Mumbai"],["chennai","Chennai"],["delhi","Delhi"],["ahmedabad","Ahmedabad"]];
-      for (const [needle,name] of cities) if (s.includes(needle)) return name;
-      return location || "Other";
+    function normalizeCity(loc) {
+      const s = (loc || "").toLowerCase();
+      if (s.includes("bengaluru") || s.includes("bangalore")) return "Bengaluru";
+      if (s.includes("hyderabad")) return "Hyderabad";
+      if (s.includes("noida")) return "Noida";
+      if (s.includes("gurgaon") || s.includes("gurugram")) return "Gurgaon";
+      if (s.includes("pune")) return "Pune";
+      if (s.includes("mumbai")) return "Mumbai";
+      if (s.includes("chennai")) return "Chennai";
+      if (s.includes("delhi")) return "Delhi";
+      if (s.includes("ahmedabad")) return "Ahmedabad";
+      return loc || "Other";
     }
 
-    function parseExperience(job) {
-      if (job.min_experience !== null && job.min_experience !== "" && Number.isFinite(Number(job.min_experience))) {
-        return Number(job.min_experience);
-      }
-      const match = String(job.description || "").match(/(\d+)\s*(?:\+|[-–]\s*\d+)\s*years?/i);
-      return match ? Number(match[1]) : null;
+    function parseMinExp(job) {
+      if (typeof job.min_experience === "number" && !isNaN(job.min_experience)) return job.min_experience;
+      const match = (job.description || "").match(/(\d+)\s*(?:\+|[-–]\s*\d+)\s*years?/i);
+      return match ? parseInt(match[1], 10) : null;
     }
 
     const JOBS = JOBS_DATA.map(j => ({
       ...j,
       city: normalizeCity(j.location),
-      parsedExp: parseExperience(j),
-      skillsList: String(j.skills || "").split(",").map(s => s.trim()).filter(Boolean)
+      minExpParsed: parseMinExp(j),
+      skillsList: (j.skills || "").split(",").map(s => s.trim()).filter(Boolean),
     }));
 
-    function uniqueValues(key) {
-      return [...new Set(JOBS.map(j => j[key]))].filter(Boolean).sort();
+    const ALL_SOURCES = [...new Set(JOBS.map(j => j.source).filter(Boolean))].sort();
+    const ALL_KEYWORDS = [...new Set(JOBS.map(j => j.keyword))].sort();
+    const ALL_CITIES = [...new Set(JOBS.map(j => j.city).filter(Boolean))].sort();
+    const MAX_EXP = Math.max(
+      12,
+      ...JOBS.map(j => j.minExpParsed).filter(value => Number.isFinite(value))
+    );
+
+    /* =========================================================================
+       2. Application State & Chart Instances
+       ========================================================================= */
+    const state = {
+      search: "",
+      skillsSearch: "",
+      sources: new Set(ALL_SOURCES),
+      keywords: new Set(ALL_KEYWORDS),
+      locations: new Set(),
+      maxExp: MAX_EXP,
+      selectedJobId: "JR10038033",
+    };
+
+    const charts = {
+      trackSource: null,
+      topSkills: null,
+      rolesByCity: null,
+      postingTrend: null,
+    };
+
+    /* =========================================================================
+       3. Initialization & Filter Rendering
+       ========================================================================= */
+    function init() {
+      const expSlider = document.getElementById("exp-max-slider");
+      expSlider.max = MAX_EXP;
+      expSlider.value = MAX_EXP;
+      document.getElementById("exp-range-label").textContent = `0 - ${MAX_EXP} Yrs`;
+      renderSourceCheckboxes();
+      renderKeywordCheckboxes();
+      renderLocationCheckboxes();
+      bindEvents();
+      lucide.createIcons();
+      updateDashboard();
     }
 
-    function populateFilters() {
-      const fill = (id, values) => {
-        const select = document.getElementById(id);
-        values.forEach(v => select.add(new Option(v.charAt(0).toUpperCase() + v.slice(1), v)));
+    function bindEvents() {
+      const headerSearch = document.getElementById("header-search");
+      const mobileSearch = document.getElementById("mobile-search");
+      const syncSearch = (val) => {
+        state.search = val;
+        if (headerSearch.value !== val) headerSearch.value = val;
+        if (mobileSearch.value !== val) mobileSearch.value = val;
+        updateDashboard();
       };
-      fill("source-filter", uniqueValues("source"));
-      fill("keyword-filter", uniqueValues("keyword"));
-      fill("city-filter", uniqueValues("city"));
+      headerSearch.addEventListener("input", e => syncSearch(e.target.value));
+      mobileSearch.addEventListener("input", e => syncSearch(e.target.value));
+
+      document.getElementById("skills-search").addEventListener("input", e => {
+        state.skillsSearch = e.target.value;
+        updateDashboard();
+      });
+
+      document.getElementById("exp-max-slider").addEventListener("input", e => {
+        state.maxExp = parseInt(e.target.value, 10);
+        document.getElementById("exp-range-label").textContent = `0 - ${state.maxExp} Yrs`;
+        updateDashboard();
+      });
     }
 
-    function filteredJobs() {
+    function renderSourceCheckboxes() {
+      const container = document.getElementById("source-filter-list");
+      container.innerHTML = "";
+      ALL_SOURCES.forEach(src => {
+        const active = state.sources.has(src);
+        const count = JOBS.filter(j => j.source === src).length;
+        const isDeloitte = src === "deloitte";
+        const row = document.createElement("button");
+        row.type = "button";
+        row.className = `w-full px-2.5 py-2 rounded-lg border flex items-center justify-between gap-2 text-xs transition-all cursor-pointer ${
+          active
+            ? isDeloitte
+              ? "bg-emeraldAccent-500/10 border-emeraldAccent-500/40 text-slate-50"
+              : "bg-indigoAccent-500/12 border-indigoAccent-500/40 text-slate-50"
+            : "bg-[#111827] border-[#1E293B] text-slate-400 hover:border-slate-600"
+        }`;
+        row.innerHTML = `
+          <span class="flex items-center gap-2">
+            <span class="w-4 h-4 rounded flex items-center justify-center border ${
+              active
+                ? isDeloitte
+                  ? "bg-emeraldAccent-500 border-emeraldAccent-400 text-[#090D16]"
+                  : "bg-indigoAccent-500 border-indigoAccent-400 text-white"
+                : "border-slate-600 bg-transparent"
+            }">
+              ${active ? `<i data-lucide="check" class="w-3 h-3 stroke-[3]"></i>` : ""}
+            </span>
+            <span class="font-medium capitalize">${src}</span>
+          </span>
+          <span class="text-[10px] font-mono tabular-nums ${active ? (isDeloitte ? "text-emeraldAccent-300" : "text-indigoAccent-300") : "text-slate-500"}">
+            ${count}
+          </span>
+        `;
+        row.addEventListener("click", () => {
+          if (state.sources.has(src)) state.sources.delete(src);
+          else state.sources.add(src);
+          renderSourceCheckboxes();
+          lucide.createIcons();
+          updateDashboard();
+        });
+        container.appendChild(row);
+      });
+      document.getElementById("source-filter-meta").textContent = `${state.sources.size}/${ALL_SOURCES.length}`;
+    }
+
+    function renderKeywordCheckboxes() {
+      const container = document.getElementById("keyword-filter-list");
+      container.innerHTML = "";
+      ALL_KEYWORDS.forEach(kw => {
+        const active = state.keywords.has(kw);
+        const count = JOBS.filter(j => j.keyword === kw).length;
+        const row = document.createElement("button");
+        row.type = "button";
+        row.className = `w-full px-2.5 py-2 rounded-lg border flex items-center justify-between gap-2 text-xs transition-all cursor-pointer ${
+          active
+            ? "bg-indigoAccent-500/12 border-indigoAccent-500/35 text-slate-50"
+            : "bg-[#111827] border-[#1E293B] text-slate-400 hover:border-slate-600"
+        }`;
+        row.innerHTML = `
+          <span class="flex items-center gap-2 min-w-0">
+            <span class="w-4 h-4 rounded shrink-0 flex items-center justify-center border ${
+              active ? "bg-indigoAccent-500 border-indigoAccent-400 text-white" : "border-slate-600 bg-transparent"
+            }">
+              ${active ? `<i data-lucide="check" class="w-3 h-3 stroke-[3]"></i>` : ""}
+            </span>
+            <span class="font-medium capitalize truncate">${kw || "Uncategorized"}</span>
+          </span>
+          <span class="text-[10px] font-mono tabular-nums ${active ? "text-indigoAccent-300" : "text-slate-500"}">
+            ${count}
+          </span>
+        `;
+        row.addEventListener("click", () => {
+          if (state.keywords.has(kw)) state.keywords.delete(kw);
+          else state.keywords.add(kw);
+          renderKeywordCheckboxes();
+          lucide.createIcons();
+          updateDashboard();
+        });
+        container.appendChild(row);
+      });
+      document.getElementById("keyword-filter-meta").textContent = `${state.keywords.size}/${ALL_KEYWORDS.length}`;
+    }
+
+    function renderLocationCheckboxes() {
+      const container = document.getElementById("location-filter-list");
+      container.innerHTML = "";
+      ALL_CITIES.forEach(city => {
+        const active = state.locations.has(city);
+        const count = JOBS.filter(j => j.city === city).length;
+        const label = document.createElement("label");
+        label.className = `flex items-center justify-between gap-2 px-2 py-1.5 rounded-md cursor-pointer transition-colors text-xs ${
+          active ? "bg-indigoAccent-500/15 text-slate-50" : "text-slate-400 hover:bg-[#111827] hover:text-slate-200"
+        }`;
+        label.innerHTML = `
+          <span class="flex items-center gap-2 min-w-0">
+            <input type="checkbox" ${active ? "checked" : ""} class="w-3.5 h-3.5 rounded accent-indigo-500 bg-transparent border-slate-600 cursor-pointer" />
+            <span class="truncate">${city}</span>
+          </span>
+          <span class="text-[10px] font-mono text-slate-500 tabular-nums">${count}</span>
+        `;
+        label.querySelector("input").addEventListener("change", (e) => {
+          if (e.target.checked) state.locations.add(city);
+          else state.locations.delete(city);
+          renderLocationCheckboxes();
+          updateDashboard();
+        });
+        container.appendChild(label);
+      });
+    }
+
+    function clearLocationFilters() {
+      state.locations.clear();
+      renderLocationCheckboxes();
+      updateDashboard();
+    }
+
+    function resetAllFilters() {
+      state.search = "";
+      state.skillsSearch = "";
+      state.sources = new Set(ALL_SOURCES);
+      state.keywords = new Set(ALL_KEYWORDS);
+      state.locations.clear();
+      state.maxExp = MAX_EXP;
+
+      document.getElementById("header-search").value = "";
+      document.getElementById("mobile-search").value = "";
+      document.getElementById("skills-search").value = "";
+      const expSlider = document.getElementById("exp-max-slider");
+      expSlider.max = MAX_EXP;
+      expSlider.value = MAX_EXP;
+      document.getElementById("exp-range-label").textContent = `0 - ${MAX_EXP} Yrs`;
+
+      renderSourceCheckboxes();
+      renderKeywordCheckboxes();
+      renderLocationCheckboxes();
+      lucide.createIcons();
+      updateDashboard();
+      showToast("All filters reset");
+    }
+
+    /* =========================================================================
+       4. Filtering Logic & Dashboard Update
+       ========================================================================= */
+    function getFilteredJobs() {
       const q = state.search.trim().toLowerCase();
-      return JOBS.filter(j => {
-        if (state.source !== "all" && j.source !== state.source) return false;
-        if (state.keyword !== "all" && j.keyword !== state.keyword) return false;
-        if (state.city !== "all" && j.city !== state.city) return false;
+      const sq = state.skillsSearch.trim().toLowerCase();
+
+      return JOBS.filter(job => {
+        if (!state.sources.has(job.source)) return false;
+        if (!state.keywords.has(job.keyword)) return false;
+        if (state.locations.size > 0 && !state.locations.has(job.city)) return false;
+        if (job.minExpParsed !== null && job.minExpParsed > state.maxExp) return false;
+        if (sq && !job.skills.toLowerCase().includes(sq)) return false;
         if (q) {
-          const hay = [j.title,j.skills,j.description,j.qualification,j.city,j.source].join(" ").toLowerCase();
+          const hay = `${job.title} ${job.source} ${job.keyword} ${job.skills} ${job.description} ${job.city} ${job.job_id}`.toLowerCase();
           if (!hay.includes(q)) return false;
         }
         return true;
       });
     }
 
-    function activeFilters() {
-      return state.search.trim() || state.source !== "all" || state.keyword !== "all" || state.city !== "all";
-    }
+    function updateDashboard() {
+      const filtered = getFilteredJobs();
 
-    function clearFilters() {
-      state.search = ""; state.source = "all"; state.keyword = "all"; state.city = "all";
-      document.getElementById("search").value = "";
-      document.getElementById("source-filter").value = "all";
-      document.getElementById("keyword-filter").value = "all";
-      document.getElementById("city-filter").value = "all";
-      render();
-    }
+      // Header status pill & sidebar match count
+      const srcNames = [...new Set(filtered.map(j => j.source))].map(s => s.charAt(0).toUpperCase() + s.slice(1));
+      document.getElementById("header-status-pill").textContent =
+        `${filtered.length} Active Role${filtered.length === 1 ? "" : "s"} • ${srcNames.length} Source${srcNames.length === 1 ? "" : "s"}${srcNames.length ? ` (${srcNames.join(", ")})` : ""} • Updated: Dec 2026`;
+      document.getElementById("sidebar-match-count").textContent = `${filtered.length} / ${JOBS.length} MATCH`;
+      document.getElementById("feed-count-badge").textContent = `${filtered.length} role${filtered.length === 1 ? "" : "s"}`;
 
-    function render() {
-      const data = filteredJobs();
-      document.getElementById("clear-btn").classList.toggle("hidden", !activeFilters());
-      document.getElementById("nav-count").textContent = data.length;
-      document.getElementById("kpi-total").textContent = data.length;
-      document.getElementById("kpi-total-sub").textContent = `of ${JOBS.length}`;
+      // KPI 1: Total Jobs
+      document.getElementById("kpi-total-jobs").textContent = filtered.length;
+      document.getElementById("kpi-total-sub").innerHTML =
+        filtered.length === JOBS.length
+          ? `<i data-lucide="trending-up" class="w-3.5 h-3.5"></i><span>+12% this week</span>`
+          : `<i data-lucide="filter" class="w-3.5 h-3.5"></i><span>${filtered.length} of ${JOBS.length} total</span>`;
 
-      const sources = [...new Set(data.map(j => j.source))];
-      document.getElementById("kpi-sources").textContent = sources.length;
-      document.getElementById("kpi-sources-sub").textContent = sources.length ? sources.map(s => s.charAt(0).toUpperCase()+s.slice(1)).join(" & ") : "None";
-
-      const cityCounts = {};
-      data.forEach(j => cityCounts[j.city] = (cityCounts[j.city] || 0) + 1);
-      const topCity = Object.entries(cityCounts).sort((a,b) => b[1]-a[1])[0];
-      document.getElementById("kpi-city").textContent = topCity ? topCity[0] : "—";
-      document.getElementById("kpi-city-sub").textContent = topCity ? `${topCity[1]} roles` : "0 roles";
-
-      const exps = data.map(j => j.parsedExp).filter(v => v !== null);
-      document.getElementById("kpi-exp").textContent = exps.length ? `${(exps.reduce((a,b)=>a+b,0)/exps.length).toFixed(1)} yrs` : "—";
-      document.getElementById("kpi-exp-sub").textContent = exps.length ? `across ${exps.length} roles` : "not specified";
-
-      const empty = data.length === 0;
-      document.getElementById("empty").classList.toggle("hidden", !empty);
-      document.getElementById("overview-panel").classList.toggle("hidden", empty || state.tab !== "overview");
-      document.getElementById("explorer-panel").classList.toggle("hidden", empty || state.tab !== "explorer");
-      if (!empty) {
-        renderCharts(data);
-        renderTable(data);
+      // KPI 2: Target Sources
+      document.getElementById("kpi-sources-count").textContent = srcNames.length;
+      const badgeHtml = [];
+      if (srcNames.includes("Genpact")) {
+        badgeHtml.push(`<span class="inline-flex items-center gap-1.5 text-slate-300"><span class="w-2 h-2 rounded-full bg-indigoAccent-500"></span>Genpact</span>`);
       }
+      if (srcNames.includes("Deloitte")) {
+        badgeHtml.push(`<span class="inline-flex items-center gap-1.5 text-slate-300"><span class="w-2 h-2 rounded-full bg-emeraldAccent-500"></span>Deloitte</span>`);
+      }
+      document.getElementById("kpi-sources-badges").innerHTML = badgeHtml.length ? badgeHtml.join("") : `<span class="text-slate-500">None selected</span>`;
+
+      // KPI 3: Top Location
+      const cityCounts = {};
+      filtered.forEach(j => { cityCounts[j.city] = (cityCounts[j.city] || 0) + 1; });
+      const topCity = Object.entries(cityCounts).sort((a, b) => b[1] - a[1])[0];
+      document.getElementById("kpi-top-location").textContent = topCity ? topCity[0] : "—";
+      document.getElementById("kpi-top-location-sub").textContent = topCity ? `${topCity[1]} open role${topCity[1] === 1 ? "" : "s"}` : "0 open roles";
+
+      // KPI 4: Top Skill Demand
+      const skillCounts = {};
+      filtered.forEach(j => j.skillsList.forEach(s => { skillCounts[s] = (skillCounts[s] || 0) + 1; }));
+      const top2Skills = Object.entries(skillCounts).sort((a, b) => b[1] - a[1]).slice(0, 2);
+      if (top2Skills.length >= 2) {
+        document.getElementById("kpi-top-skills").textContent = `${top2Skills[0][0]} / ${top2Skills[1][0]}`;
+        document.getElementById("kpi-top-skills-sub").textContent = `${top2Skills[0][1]} roles (${top2Skills[0][0]})`;
+      } else if (top2Skills.length === 1) {
+        document.getElementById("kpi-top-skills").textContent = top2Skills[0][0];
+        document.getElementById("kpi-top-skills-sub").textContent = `${top2Skills[0][1]} roles`;
+      } else {
+        document.getElementById("kpi-top-skills").textContent = "—";
+        document.getElementById("kpi-top-skills-sub").textContent = "0 roles";
+      }
+
+      if (filtered.length > 0 && !filtered.some(j => j.job_id === state.selectedJobId)) {
+        state.selectedJobId = filtered[0].job_id;
+      }
+
+      renderCharts(filtered, skillCounts);
+      renderLiveFeed(filtered);
+      renderInspector(filtered.find(j => j.job_id === state.selectedJobId) || null);
+      lucide.createIcons();
     }
 
-    function chartOptions(indexAxis) {
-      return {
-        responsive:true, maintainAspectRatio:false, indexAxis,
-        plugins:{legend:{display:false}, tooltip:{titleFont:{family:"Inter"}, bodyFont:{family:"Inter"}}},
-        scales:{
-          x:{ticks:{color:"#64748b",font:{family:"Inter",size:11}},grid:{color:"#f1f5f9"},border:{display:false}},
-          y:{ticks:{color:"#64748b",font:{family:"Inter",size:11}},grid:{display:false},border:{display:false}}
-        }
-      };
-    }
+    /* =========================================================================
+       5. Executive Chart.js Visuals (Indigo & Emerald / Cyan)
+       ========================================================================= */
+    function renderCharts(data, skillCounts) {
+      // 1. Grouped Vertical Bar Chart: Job Distribution by Track & Source
+      const trackCtx = document.getElementById("chart-track-source").getContext("2d");
 
-    function renderCharts(data) {
-      const destroy = id => { if (charts[id]) charts[id].destroy(); };
-      const companies = [...new Set(data.map(j => j.source))].sort();
-      const categories = [...new Set(data.map(j => j.keyword))].sort();
-      const colors = ["#4f46e5","#10b981","#64748b","#94a3b8","#f59e0b"];
-      destroy("company");
-      charts.company = new Chart(document.getElementById("company-chart"), {
-        type:"bar",
-        data:{labels:companies.map(c=>c.charAt(0).toUpperCase()+c.slice(1)),datasets:categories.map((c,i)=>({label:c.replace(/\b\w/g,l=>l.toUpperCase()),data:companies.map(s=>data.filter(j=>j.source===s&&j.keyword===c).length),backgroundColor:colors[i%colors.length],borderRadius:4}))},
-        options:{...chartOptions("y"),plugins:{legend:{position:"bottom",labels:{boxWidth:9,usePointStyle:true,font:{family:"Inter",size:10}}}},scales:{x:{...chartOptions().scales.x,stacked:true,beginAtZero:true},y:{...chartOptions().scales.y,stacked:true}}}
+      const genpactGrad = trackCtx.createLinearGradient(0, 0, 0, 240);
+      genpactGrad.addColorStop(0, "rgba(132, 204, 22, 0.95)");
+      genpactGrad.addColorStop(1, "rgba(77, 124, 15, 0.35)");
+
+      const deloitteGrad = trackCtx.createLinearGradient(0, 0, 0, 240);
+      deloitteGrad.addColorStop(0, "rgba(234, 179, 8, 0.95)");
+      deloitteGrad.addColorStop(1, "rgba(161, 98, 7, 0.35)");
+
+      const trackLabels = ["Data Engineer", "Data Analyst", "Business Analyst", "Talent Acquisition"];
+      const trackKeys = ["data engineer", "data analyst", "business analyst", "talent acquisition"];
+
+      if (charts.trackSource) charts.trackSource.destroy();
+      charts.trackSource = new Chart(trackCtx, {
+        type: "bar",
+        data: {
+          labels: trackLabels,
+          datasets: [
+            {
+              label: "Genpact",
+              data: trackKeys.map(k => data.filter(j => j.keyword === k && j.source === "genpact").length),
+              backgroundColor: genpactGrad,
+              borderColor: "#A3E635",
+              borderWidth: 1,
+              borderRadius: { topLeft: 4, topRight: 4 },
+              maxBarThickness: 32,
+            },
+            {
+              label: "Deloitte",
+              data: trackKeys.map(k => data.filter(j => j.keyword === k && j.source === "deloitte").length),
+              backgroundColor: deloitteGrad,
+              borderColor: "#FACC15",
+              borderWidth: 1,
+              borderRadius: { topLeft: 4, topRight: 4 },
+              maxBarThickness: 32,
+            },
+          ],
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              backgroundColor: "#0B0F0B",
+              borderColor: "#1F2A1F",
+              borderWidth: 1,
+              titleColor: "#ECFCCB",
+              bodyColor: "#D1D5DB",
+              padding: 10,
+              cornerRadius: 8,
+            },
+          },
+          scales: {
+            x: {
+              ticks: { color: "#9CA3AF", font: { family: "Inter, sans-serif", size: 11 } },
+              grid: { display: false },
+              border: { color: "#1F2A1F" },
+            },
+            y: {
+              beginAtZero: true,
+              ticks: { color: "#6B7280", precision: 0, font: { family: "JetBrains Mono, monospace", size: 10 } },
+              grid: { color: "rgba(31, 42, 31, 0.75)" },
+              border: { display: false },
+            },
+          },
+        },
       });
 
-      const cityCounts = {};
-      data.forEach(j => cityCounts[j.city]=(cityCounts[j.city]||0)+1);
-      const cities = Object.entries(cityCounts).sort((a,b)=>b[1]-a[1]);
-      destroy("city");
-      charts.city = new Chart(document.getElementById("city-chart"), {type:"bar",data:{labels:cities.map(x=>x[0]),datasets:[{data:cities.map(x=>x[1]),backgroundColor:"#4f46e5",borderRadius:6}]},options:chartOptions()});
+      // 2. Horizontal Bar Chart: Top Required Skills (Acid Lime -> Hazard Amber Gradient)
+      const skillsCtx = document.getElementById("chart-top-skills").getContext("2d");
+      const skillGrad = skillsCtx.createLinearGradient(0, 0, 420, 0);
+      skillGrad.addColorStop(0, "rgba(132, 204, 22, 0.95)");
+      skillGrad.addColorStop(0.55, "rgba(163, 230, 53, 0.9)");
+      skillGrad.addColorStop(1, "rgba(234, 179, 8, 0.95)");
 
-      const skillCounts = {};
-      data.forEach(j => j.skillsList.forEach(s => skillCounts[s]=(skillCounts[s]||0)+1));
-      const skills = Object.entries(skillCounts).sort((a,b)=>b[1]-a[1]).slice(0,10);
-      destroy("skills");
-      charts.skills = new Chart(document.getElementById("skills-chart"), {type:"bar",data:{labels:skills.map(x=>x[0]),datasets:[{data:skills.map(x=>x[1]),backgroundColor:"#4f46e5",borderRadius:4}]},options:chartOptions("y")});
+      const topSkills = Object.entries(skillCounts).sort((a, b) => b[1] - a[1]).slice(0, 9);
+
+      if (charts.topSkills) charts.topSkills.destroy();
+      charts.topSkills = new Chart(skillsCtx, {
+        type: "bar",
+        data: {
+          labels: topSkills.map(s => s[0]),
+          datasets: [{
+            label: "Role Mentions",
+            data: topSkills.map(s => s[1]),
+            backgroundColor: skillGrad,
+            borderColor: "rgba(163, 230, 53, 0.45)",
+            borderWidth: 1,
+            borderRadius: { topRight: 4, bottomRight: 4 },
+            barPercentage: 0.68,
+          }],
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          indexAxis: "y",
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              backgroundColor: "#0B0F0B",
+              borderColor: "#1F2A1F",
+              borderWidth: 1,
+              titleColor: "#ECFCCB",
+              bodyColor: "#BEF264",
+              padding: 10,
+              cornerRadius: 8,
+            },
+          },
+          scales: {
+            x: {
+              beginAtZero: true,
+              ticks: { color: "#6B7280", precision: 0, font: { family: "JetBrains Mono, monospace", size: 10 } },
+              grid: { color: "rgba(31, 42, 31, 0.75)" },
+              border: { color: "#1F2A1F" },
+            },
+            y: {
+              ticks: { color: "#D1D5DB", font: { family: "Inter, sans-serif", size: 11, weight: "500" } },
+              grid: { display: false },
+              border: { display: false },
+            },
+          },
+        },
+      });
+
+      // 3. Horizontal Bar Chart: Roles by City (Muted Teal -> Acid Lime Gradient)
+      const cityCtx = document.getElementById("chart-roles-by-city").getContext("2d");
+      const cityGrad = cityCtx.createLinearGradient(0, 0, 420, 0);
+      cityGrad.addColorStop(0, "rgba(20, 184, 166, 0.9)");
+      cityGrad.addColorStop(1, "rgba(132, 204, 22, 0.85)");
+
+      const cityCounts = {};
+      data.forEach(j => { cityCounts[j.city] = (cityCounts[j.city] || 0) + 1; });
+      const sortedCities = Object.entries(cityCounts).sort((a, b) => b[1] - a[1]);
+
+      if (charts.rolesByCity) charts.rolesByCity.destroy();
+      charts.rolesByCity = new Chart(cityCtx, {
+        type: "bar",
+        data: {
+          labels: sortedCities.map(c => c[0]),
+          datasets: [{
+            label: "Open Roles",
+            data: sortedCities.map(c => c[1]),
+            backgroundColor: cityGrad,
+            borderColor: "rgba(45, 212, 191, 0.45)",
+            borderWidth: 1,
+            borderRadius: { topRight: 4, bottomRight: 4 },
+            barPercentage: 0.7,
+          }],
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          indexAxis: "y",
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              backgroundColor: "#0B0F0B",
+              borderColor: "#1F2A1F",
+              borderWidth: 1,
+              titleColor: "#ECFCCB",
+              bodyColor: "#5EEAD4",
+              padding: 10,
+              cornerRadius: 8,
+            },
+          },
+          scales: {
+            x: {
+              beginAtZero: true,
+              ticks: { color: "#6B7280", precision: 0, font: { family: "JetBrains Mono, monospace", size: 10 } },
+              grid: { color: "rgba(31, 42, 31, 0.75)" },
+              border: { color: "#1F2A1F" },
+            },
+            y: {
+              ticks: { color: "#D1D5DB", font: { family: "Inter, sans-serif", size: 11, weight: "500" } },
+              grid: { display: false },
+              border: { display: false },
+            },
+          },
+        },
+      });
+
+      // 4. Smooth Area/Line Chart: Posting Activity Trend (Hazard Amber)
+      const trendCtx = document.getElementById("chart-posting-trend").getContext("2d");
+      const trendGrad = trendCtx.createLinearGradient(0, 0, 0, 240);
+      trendGrad.addColorStop(0, "rgba(234, 179, 8, 0.28)");
+      trendGrad.addColorStop(1, "rgba(132, 204, 22, 0.01)");
 
       const dateCounts = {};
-      data.forEach(j => { if(j.posted_date) dateCounts[j.posted_date]=(dateCounts[j.posted_date]||0)+1; });
-      const dates = Object.entries(dateCounts).sort((a,b)=>a[0].localeCompare(b[0]));
-      destroy("velocity");
-      charts.velocity = new Chart(document.getElementById("velocity-chart"), {type:"line",data:{labels:dates.map(x=>x[0]),datasets:[{data:dates.map(x=>x[1]),borderColor:"#4f46e5",backgroundColor:"rgba(79,70,229,.08)",fill:true,tension:.35,pointRadius:4,pointBackgroundColor:"#fff",pointBorderColor:"#4f46e5"}]},options:chartOptions()});
-    }
+      data.forEach(j => {
+        if (j.posted_date) dateCounts[j.posted_date] = (dateCounts[j.posted_date] || 0) + 1;
+      });
+      const sortedDates = Object.entries(dateCounts).sort((a, b) => a[0].localeCompare(b[0]));
 
-    function renderTable(data) {
-      const tbody = document.getElementById("table-body");
-      tbody.innerHTML = "";
-      document.getElementById("row-count").textContent = `${data.length} role${data.length===1?"":"s"}`;
-      [...data].sort((a,b)=>String(b.posted_date||"").localeCompare(String(a.posted_date||""))).forEach(j => {
-        const tr = document.createElement("tr");
-        tr.className = "hover:bg-slate-50 cursor-pointer";
-        tr.onclick = () => openDrawer(j);
-        tr.innerHTML = `<td class="px-5 py-4"><div class="font-medium">${escapeHtml(j.title)}</div><div class="text-[11px] font-mono text-slate-400">${escapeHtml(j.job_id||"")}</div></td><td class="px-4 py-4"><span class="px-2 py-1 text-[11px] rounded-full ${j.source==="deloitte"?"bg-emerald-50 text-emerald-700":"bg-indigo-50 text-indigo-700"}">${escapeHtml(title(j.source))}</span></td><td class="px-4 py-4"><span class="px-2 py-1 text-[11px] rounded-full bg-slate-100 text-slate-600">${escapeHtml(title(j.keyword))}</span></td><td class="px-4 py-4 text-xs">${escapeHtml(j.city)}</td><td class="px-4 py-4 text-xs text-slate-500 tabular">${escapeHtml(j.posted_date||"")}</td><td class="px-5 py-4 text-right"><button class="px-3 py-1 text-xs border border-slate-200 rounded-md hover:border-indigo-300">Inspect</button></td>`;
-        tbody.appendChild(tr);
+      if (charts.postingTrend) charts.postingTrend.destroy();
+      charts.postingTrend = new Chart(trendCtx, {
+        type: "line",
+        data: {
+          labels: sortedDates.map(d => d[0]),
+          datasets: [{
+            label: "Postings",
+            data: sortedDates.map(d => d[1]),
+            borderColor: "#EAB308",
+            borderWidth: 2,
+            backgroundColor: trendGrad,
+            fill: true,
+            tension: 0.38,
+            pointRadius: 4,
+            pointHoverRadius: 6,
+            pointBackgroundColor: "#090C09",
+            pointBorderColor: "#FACC15",
+            pointBorderWidth: 2,
+          }],
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              backgroundColor: "#0B0F0B",
+              borderColor: "#1F2A1F",
+              borderWidth: 1,
+              titleColor: "#ECFCCB",
+              bodyColor: "#FDE047",
+              padding: 10,
+              cornerRadius: 8,
+            },
+          },
+          scales: {
+            x: {
+              ticks: { color: "#9CA3AF", font: { family: "JetBrains Mono, monospace", size: 10 } },
+              grid: { display: false },
+              border: { color: "#1F2A1F" },
+            },
+            y: {
+              beginAtZero: true,
+              ticks: { color: "#6B7280", precision: 0, font: { family: "JetBrains Mono, monospace", size: 10 } },
+              grid: { color: "rgba(31, 42, 31, 0.75)" },
+              border: { display: false },
+            },
+          },
+        },
       });
     }
 
-    function title(v) { return String(v||"").replace(/\b\w/g, c => c.toUpperCase()); }
-    function escapeHtml(v) { const d=document.createElement("div"); d.textContent=String(v??""); return d.innerHTML; }
-
-    function openDrawer(j) {
-      document.getElementById("drawer-title").textContent=j.title||"";
-      document.getElementById("drawer-source").textContent=title(j.source);
-      document.getElementById("drawer-meta").textContent=`${j.job_id||"—"} · ${j.city||"—"} · ${j.posted_date||"—"}`;
-      document.getElementById("drawer-exp").textContent=j.min_experience!==null&&j.max_experience!==null?`${j.min_experience}-${j.max_experience} yrs`:j.parsedExp!==null?`${j.parsedExp}+ yrs`:"Not specified";
-      document.getElementById("drawer-category").textContent=j.keyword||"";
-      document.getElementById("drawer-location").textContent=j.location||"Not specified";
-      document.getElementById("drawer-qualification").textContent=j.qualification||"Not specified";
-      document.getElementById("drawer-description").textContent=j.description||"No description provided";
-      document.getElementById("drawer-link").href=j.job_link||"#";
-      const skills=document.getElementById("drawer-skills"); skills.innerHTML="";
-      j.skillsList.forEach(s=>{ const span=document.createElement("span"); span.className="px-2 py-1 text-xs rounded-md bg-slate-50 border border-slate-200"; span.textContent=s; skills.appendChild(span); });
-      document.getElementById("backdrop").classList.remove("hidden");
-      requestAnimationFrame(()=>{document.getElementById("backdrop").classList.remove("opacity-0");document.getElementById("drawer").classList.remove("translate-x-full");});
-    }
-
-    function closeDrawer() {
-      document.getElementById("backdrop").classList.add("opacity-0");
-      document.getElementById("drawer").classList.add("translate-x-full");
-      setTimeout(()=>document.getElementById("backdrop").classList.add("hidden"),220);
-    }
-
-    function switchTab(tab) {
-      state.tab=tab;
-      document.getElementById("overview-tab").className=`px-4 py-1.5 text-xs font-medium rounded-md ${tab==="overview"?"bg-white shadow-sm":"text-slate-600"}`;
-      document.getElementById("explorer-tab").className=`px-4 py-1.5 text-xs font-medium rounded-md ${tab==="explorer"?"bg-white shadow-sm":"text-slate-600"}`;
-      render();
-    }
-
-    function exportCSV() {
-      const data=filteredJobs();
-      if(!data.length) return;
-      const cols=["source","keyword","job_id","title","location","min_experience","max_experience","skills","posted_date","job_link","qualification"];
-      const esc=v=>`"${String(v??"").replace(/"/g,'""')}"`;
-      const csv=[cols.join(","),...data.map(j=>cols.map(c=>esc(j[c])).join(","))].join("\n");
-      const url=URL.createObjectURL(new Blob([csv],{type:"text/csv"}));
-      const a=document.createElement("a");a.href=url;a.download="talent_intelligence_export.csv";a.click();URL.revokeObjectURL(url);
-    }
-
-    function init() {
-      populateFilters();
-      document.getElementById("search").addEventListener("input",e=>{state.search=e.target.value;render();});
-      document.getElementById("source-filter").addEventListener("change",e=>{state.source=e.target.value;render();});
-      document.getElementById("keyword-filter").addEventListener("change",e=>{state.keyword=e.target.value;render();});
-      document.getElementById("city-filter").addEventListener("change",e=>{state.city=e.target.value;render();});
-      document.getElementById("clear-btn").onclick=clearFilters;
-      document.getElementById("empty-clear").onclick=clearFilters;
-      document.getElementById("overview-tab").onclick=()=>switchTab("overview");
-      document.getElementById("explorer-tab").onclick=()=>switchTab("explorer");
-      document.getElementById("export-btn").onclick=exportCSV;
-      document.getElementById("close-drawer").onclick=closeDrawer;
-      document.getElementById("backdrop").onclick=closeDrawer;
-      document.addEventListener("keydown",e=>{if(e.key==="Escape")closeDrawer();});
+    function selectJob(jobId) {
+      state.selectedJobId = jobId;
+      const filtered = getFilteredJobs();
+      renderLiveFeed(filtered);
+      renderInspector(filtered.find(j => j.job_id === jobId) || null);
       lucide.createIcons();
-      render();
     }
-    window.addEventListener("DOMContentLoaded",init);
+
+    function splitBullets(text) {
+      if (!text) return ["Not specified."];
+      return text
+        .split(/(?<=\.)\s+/)
+        .map(s => s.trim())
+        .filter(s => s.length > 3)
+        .slice(0, 4);
+    }
+
+    function renderInspector(job) {
+      const container = document.getElementById("inspector-content");
+      const dateBadge = document.getElementById("inspector-date-badge");
+
+      if (!job) {
+        dateBadge.textContent = "STANDBY";
+        container.innerHTML = `
+          <div class="flex-1 flex flex-col items-center justify-center text-center py-10">
+            <i data-lucide="file-search" class="w-8 h-8 text-slate-600 mb-3"></i>
+            <p class="text-xs font-medium text-slate-300">No Active Role Selected</p>
+            <p class="text-[11px] text-slate-500 mt-1">Select a listing from the Live Job Feed to inspect details.</p>
+          </div>
+        `;
+        return;
+      }
+
+      dateBadge.textContent = `Posted: ${job.posted_date}`;
+      const expText = job.min_experience !== null && job.max_experience !== null
+        ? `${job.min_experience}–${job.max_experience} Yrs`
+        : job.minExpParsed !== null
+          ? `${job.minExpParsed}+ Yrs`
+          : "Flexible / N/A";
+
+      const respBullets = splitBullets(job.description).map(b => `<li class="flex items-start gap-2"><span class="text-indigoAccent-400 mt-1 shrink-0">&bull;</span><span>${b}</span></li>`).join("");
+      const qualBullets = splitBullets(job.qualification).map(b => `<li class="flex items-start gap-2"><span class="text-emeraldAccent-400 mt-1 shrink-0">&bull;</span><span>${b}</span></li>`).join("");
+      const skillTags = job.skillsList.map(sk =>
+        `<span class="px-2 py-0.5 text-[10px] font-mono rounded-md bg-[#0F172A] border border-[#1E293B] text-slate-200">${sk}</span>`
+      ).join("");
+
+      const sourceColor = job.source === "deloitte" ? "text-emeraldAccent-400" : "text-indigoAccent-400";
+
+      container.innerHTML = `
+        <div class="space-y-4">
+          <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-3 pb-4 border-b border-[#1E293B]">
+            <div class="min-w-0">
+              <h3 class="text-sm sm:text-[15px] font-semibold text-slate-50 leading-snug">
+                ${job.title}
+              </h3>
+              <div class="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-400">
+                <span class="font-medium capitalize ${sourceColor}">${job.source}</span>
+                <span class="font-mono text-[11px] text-slate-500">${job.job_id}</span>
+              </div>
+              <div class="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-400">
+                <span class="inline-flex items-center gap-1"><i data-lucide="map-pin" class="w-3.5 h-3.5 text-indigoAccent-400"></i>${job.city}</span>
+                <span class="inline-flex items-center gap-1"><i data-lucide="briefcase" class="w-3.5 h-3.5 text-emeraldAccent-400"></i>${expText}</span>
+                <span class="inline-flex items-center gap-1 capitalize"><i data-lucide="tag" class="w-3.5 h-3.5 text-slate-500"></i>${job.keyword}</span>
+              </div>
+            </div>
+            <a
+              href="${job.job_link || '#'}"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="shrink-0 inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-lg bg-indigoAccent-500 hover:bg-indigoAccent-600 text-white text-xs font-medium shadow-[0_0_12px_rgba(99,102,241,0.35)] transition-all"
+            >
+              Apply / Open Posting
+              <i data-lucide="external-link" class="w-3.5 h-3.5"></i>
+            </a>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+              <h4 class="text-[11px] font-semibold uppercase tracking-wider text-slate-300 mb-2">Key Responsibilities</h4>
+              <ul class="space-y-1.5 text-xs text-slate-400 leading-relaxed">
+                ${respBullets}
+              </ul>
+            </div>
+            <div>
+              <h4 class="text-[11px] font-semibold uppercase tracking-wider text-slate-300 mb-2">Qualifications &amp; Certifications</h4>
+              <ul class="space-y-1.5 text-xs text-slate-400 leading-relaxed">
+                ${qualBullets}
+              </ul>
+            </div>
+          </div>
+        </div>
+
+        <div class="pt-3 border-t border-[#1E293B]">
+          <div class="text-[10px] font-mono uppercase tracking-wider text-slate-500 mb-2">Stack &amp; Skills</div>
+          <div class="flex flex-wrap gap-1.5">${skillTags}</div>
+        </div>
+      `;
+    }
+
+    /* =========================================================================
+       7. Mobile Sidebar, CSV Export & Toast
+       ========================================================================= */
+    function exportFilteredCSV() {
+      const rows = getFilteredJobs();
+      if (!rows.length) {
+        showToast("No matching rows to export");
+        return;
+      }
+
+      const cols = [
+        "source",
+        "keyword",
+        "job_id",
+        "title",
+        "location",
+        "min_experience",
+        "max_experience",
+        "skills",
+        "posted_date",
+        "job_link",
+        "description",
+        "qualification"
+      ];
+
+      const esc = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
+      const csv = [
+        cols.join(","),
+        ...rows.map((r) => cols.map((c) => esc(r[c])).join(","))
+      ].join("\n");
+
+      const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "job_market_intelligence_export.csv";
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+
+      showToast(`Exported ${rows.length} roles to job_market_intelligence_export.csv`);
+    }
+
+    function toggleMobileSidebar(open) {
+      document.getElementById("control-sidebar").classList.toggle("-translate-x-full", !open);
+      document.getElementById("sidebar-backdrop").classList.toggle("hidden", !open);
+    }
+
+    function showToast(msg) {
+      const container = document.getElementById("toast-container");
+      const el = document.createElement("div");
+      el.className = "pointer-events-auto px-3.5 py-2 rounded-lg bg-[#111827] border border-indigoAccent-500/40 text-slate-100 text-xs font-medium shadow-lg flex items-center gap-2 transition-all duration-200";
+      el.innerHTML = `<i data-lucide="check" class="w-3.5 h-3.5 text-emeraldAccent-400"></i><span>${msg}</span>`;
+      container.appendChild(el);
+      lucide.createIcons();
+      setTimeout(() => {
+        el.style.opacity = "0";
+        el.style.transform = "translateY(6px)";
+        setTimeout(() => el.remove(), 220);
+      }, 2200);
+    }
+
+    window.addEventListener("DOMContentLoaded", init);
   </script>
 </body>
 </html>
